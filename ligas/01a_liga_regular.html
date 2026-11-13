@@ -75,6 +75,14 @@
     .mini { padding: 4px 8px; font-size: 11px; }
     .tie-ctrl { display: inline-flex; gap: 2px; align-items: center; justify-content: center; }
     .btn-tie { padding: 1px 5px; font-size: 11px; border-radius: 4px; background: #f1f5f9; border: 1px solid var(--line); cursor: pointer; }
+    
+    .config-box { background: #f8fafc; border: 1px solid var(--line); border-radius: 10px; padding: 10px; margin-top: 10px; }
+    .config-row { display: flex; align-items: center; justify-content: space-between; margin-bottom: 6px; font-size: 12px; font-weight: 600; }
+    .config-row:last-child { margin-bottom: 0; }
+    .num-ctrl { display: inline-flex; align-items: center; gap: 4px; }
+    .btn-num { background: #e2e8f0; border: 1px solid var(--line); border-radius: 6px; width: 24px; height: 24px; font-weight: bold; cursor: pointer; display: flex; align-items: center; justify-content: center; }
+    .btn-num:hover { background: #cbd5e1; }
+    .num-val { min-width: 18px; text-align: center; font-size: 13px; font-weight: bold; }
 
     /* CANVAS CONFETI */
     #confettiCanvas {
@@ -223,9 +231,29 @@
         <input id="renameBoard" placeholder="Nombre división" />
         <button class="btn secondary mini" id="saveBoardConfig">Renombrar</button>
       </div>
+
+      <!-- CONFIGURACIÓN DE PLAZAS DINÁMICAS -->
+      <div class="config-box" id="boardConfigPanel">
+        <div class="config-row" id="rowPromote" style="display:none;">
+          <span>Plazas de Ascenso:</span>
+          <div class="num-ctrl">
+            <button class="btn-num" onclick="adjustQuota('promote', -1)">-</button>
+            <span class="num-val" id="valPromote">2</span>
+            <button class="btn-num" onclick="adjustQuota('promote', 1)">+</button>
+          </div>
+        </div>
+        <div class="config-row" id="rowRelegate" style="display:none;">
+          <span>Plazas de Descenso:</span>
+          <div class="num-ctrl">
+            <button class="btn-num" onclick="adjustQuota('relegate', -1)">-</button>
+            <span class="num-val" id="valRelegate">2</span>
+            <button class="btn-num" onclick="adjustQuota('relegate', 1)">+</button>
+          </div>
+        </div>
+      </div>
       
       <div class="section-title">Alumnos (uno por línea)</div>
-      <textarea id="studentsInput" rows="6"></textarea>
+      <textarea id="studentsInput" rows="5"></textarea>
       
       <div class="row" style="margin-top:6px">
         <button class="btn ok mini" id="saveStudents">Guardar Lista</button>
@@ -580,7 +608,9 @@ function createClassStructure(className) {
       id: uid(), classId: classId, level: i, 
       name: `${CATEGORY_NAMES[i]} (${className})`,
       students: [], matches: [], currentMatchId: null,
-      desiredParticipants: 4, tieBreakers: {}
+      desiredParticipants: 4, tieBreakers: {},
+      relegateCount: i < 2 ? 2 : 0, // Shrek(0) y Donkey(1) pueden descender. Simpson(2) = 0
+      promoteCount: i > 0 ? 2 : 0   // Donkey(1) y Simpson(2) pueden ascender. Shrek(0) = 0
     });
   }
   return classId;
@@ -666,6 +696,18 @@ function renderTabs(){
   })
 }
 
+function adjustQuota(type, amount) {
+  const board = currentBoard(); if(!board) return;
+  if(type === 'promote') {
+    if(board.level === 0) return; // Shrek no asciende
+    board.promoteCount = Math.max(0, (board.promoteCount ?? 2) + amount);
+  } else if(type === 'relegate') {
+    if(board.level === 2) return; // Simpson no desciende
+    board.relegateCount = Math.max(0, (board.relegateCount ?? 2) + amount);
+  }
+  markUnsaved(); save(); render();
+}
+
 function recalc(board){
   const map={}; if(!board.tieBreakers) board.tieBreakers = {};
   board.students.forEach(s=>map[s]={name:s,pts:0,v:0,e:0,d:0,gf:0,gc:0,p:0, extra: parseFloat(board.tieBreakers[s]) || 0});
@@ -714,13 +756,40 @@ function renderStandings(){
   document.getElementById('activeBoardTitle').textContent=board?board.name:'Clasificación';
   document.getElementById('classSubTitle').textContent=`Aula: ${currentClass?currentClass.name:''}`;
   
+  // Renderizar controles dinámicos de plazas en el panel izquierdo
+  const rowPromote = document.getElementById('rowPromote');
+  const rowRelegate = document.getElementById('rowRelegate');
+  
+  if(board.level === 0) {
+    rowPromote.style.display = 'none';
+  } else {
+    rowPromote.style.display = 'flex';
+    document.getElementById('valPromote').textContent = board.promoteCount ?? 2;
+  }
+
+  if(board.level === 2) {
+    rowRelegate.style.display = 'none';
+  } else {
+    rowRelegate.style.display = 'flex';
+    document.getElementById('valRelegate').textContent = board.relegateCount ?? 2;
+  }
+
   const tbody=document.getElementById('standingsBody'); tbody.innerHTML=''; if(!board) return;
   const ranked = recalc(board); const totalStudents = board.students.length;
   
+  const promoteLimit = board.promoteCount ?? 2;
+  const relegateLimit = board.relegateCount ?? 2;
+
   ranked.forEach((r,i)=>{
     const tr=document.createElement('tr'); const medal=i===0?'gold':i===1?'silver':i===2?'bronze':'';
-    if(board.level > 0 && i < 2) tr.style.background = "#f0fdf4"; 
-    if(board.level < 2 && i >= totalStudents - 2) tr.style.background = "#fef2f2"; 
+    
+    // Colores dinámicos basados en las plazas elegidas
+    if(board.level > 0 && i < promoteLimit) {
+      tr.style.background = "#f0fdf4"; // Verde (ascenso)
+    } 
+    if(board.level < 2 && i >= totalStudents - relegateLimit) {
+      tr.style.background = "#fef2f2"; // Rojo (descenso)
+    }
 
     const safeName = r.name.replace(/'/g, "\\'").replace(/"/g, '&quot;');
     const extraText = r.extra > 0 ? `+${r.extra}` : r.extra;
@@ -890,7 +959,6 @@ document.getElementById('triggerPromotions').onclick=()=>{
     }
   }
 
-  // Confirmar ANTES de realizar cualquier acción o abrir el modal
   if(!confirm(`¿Deseas consolidar los ascensos/descensos y finalizar la temporada de esta clase?`)) return;
 
   const standing1 = recalc(classBoards[0]).map(r => r.name); 
@@ -907,12 +975,17 @@ document.getElementById('triggerPromotions').onclick=()=>{
 
   const championsQualified = standing1.slice(0, 3);
 
-  const bajanDePrimera = standing1.length >= 2 ? [standing1[standing1.length - 1], standing1[standing1.length - 2]] : [];
-  const subenDeSegunda  = standing2.length >= 2 ? [standing2[0], standing2[1]] : [];
-  const bajanDeSegunda  = standing2.length >= 4 ? [standing2[standing2.length - 1], standing2[standing2.length - 2]] : [];
-  const subenDeTercera  = standing3.length >= 2 ? [standing3[0], standing3[1]] : [];
+  // Cantidades configuradas dinámicamente
+  const rel1 = classBoards[0].relegateCount ?? 2;
+  const prom2 = classBoards[1].promoteCount ?? 2;
+  const rel2 = classBoards[1].relegateCount ?? 2;
+  const prom3 = classBoards[2].promoteCount ?? 2;
 
-  // Lanzar Confeti y abrir Modal Resumen con Vídeo de Campeones
+  const bajanDePrimera = standing1.length >= rel1 ? standing1.slice(standing1.length - rel1) : [];
+  const subenDeSegunda  = standing2.length >= prom2 ? standing2.slice(0, prom2) : [];
+  const bajanDeSegunda  = standing2.length >= rel2 ? standing2.slice(standing2.length - rel2) : [];
+  const subenDeTercera  = standing3.length >= prom3 ? standing3.slice(0, prom3) : [];
+
   triggerConfetti();
   openSeasonModal(
     champShrek, 
@@ -983,10 +1056,8 @@ document.getElementById('exportData').onclick=()=>{
   markSaved();
 };
 
-// Carga directa de Drive
 document.getElementById('reloadFromDriveBtn').onclick=()=>{ initDataCascade(); };
 
-// Carga manual del JSON local desde la barra de estado
 document.getElementById('loadManualLocalBtn').onclick=()=>{
   document.getElementById('fastLocalInput').click();
 };
