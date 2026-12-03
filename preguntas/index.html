@@ -1896,7 +1896,12 @@ function setRemoteTarget(t) {
   sendRemoteCmd('SYNC');
 }
 
+let activeRemoteTargetId = null;
+
 function setupRemoteConnection(targetId) {
+  activeRemoteTargetId = targetId;
+  if (peer) peer.destroy(); // Limpia conexiones antiguas congeladas
+
   peer = new Peer();
   peer.on('open', () => { 
     conn = peer.connect(targetId);
@@ -1915,6 +1920,15 @@ function setupRemoteConnection(targetId) {
   });
 }
 
+// Detecta cuando vuelves a encender la pantalla del móvil y reconecta al instante
+document.addEventListener('visibilitychange', () => {
+  if (document.visibilityState === 'visible' && activeRemoteTargetId) {
+    if (!conn || !conn.open) {
+      setupRemoteConnection(activeRemoteTargetId);
+    }
+  }
+});
+
 function connectWithPin() {
   const pin = document.getElementById('pinInput').value.trim();
   if (pin.length !== 4) return;
@@ -1928,16 +1942,19 @@ function initRemoteOrAppLogic() {
   if (isRemoteAppMode) {
     document.getElementById('appView').style.display = 'none';
     document.getElementById('pinView').style.display = 'flex';
+    // Opcional: deja el campo ya rellenado con 1234
+    document.getElementById('pinInput').value = '1234'; 
   } else if (remoteTargetId) {
     document.getElementById('appView').style.display = 'none';
     document.getElementById('remoteView').style.display = 'flex';
     setupRemoteConnection(remoteTargetId);
   } else {
-    // PANTALLA PRINCIPAL DE PROYECCIÓN
-    generatedPin = Math.floor(1000 + Math.random() * 9000).toString();
+    // PANTALLA PRINCIPAL DE PROYECCIÓN: PIN FIJO
+    generatedPin = "1980"; 
     const mainPeerId = 'classroom-pin-' + generatedPin;
 
     peer = new Peer(mainPeerId);
+    // ... el resto de la función sigue igual ...
     
     peer.on('open', (id) => {
       document.getElementById('displayPinCode').textContent = generatedPin;
