@@ -303,46 +303,43 @@
     .split-config-box { background: #fff; padding: 24px; border-radius: 16px; display: flex; flex-direction: column; gap: 14px; max-width: 480px; width: 92%; }
     .split-config-cols { display: flex; gap: 16px; }
     .split-config-col { flex: 1; display: flex; flex-direction: column; gap: 6px; }
-    /* --- FIX: Menú desplegable flotante con scroll --- */
-.notion-dropdown {
-  position: relative; /* Contenedor de referencia para el desplegable */
-  width: 100%;
-}
 
-.notion-menu {
-  display: none;
-  position: absolute;
-  top: 100%;
-  left: 0;
-  right: 0;
-  z-index: 9999; /* Asegura que flote sobre otros inputs y botones */
-  background: #ffffff;
-  border: 1px solid var(--line);
-  border-radius: 8px;
-  box-shadow: 0 10px 25px rgba(0, 0, 0, 0.15);
-  max-height: 180px; /* Limita la altura máxima */
-  overflow-y: auto;  /* Mantiene el scroll interno */
-  margin-top: 4px;
-}
-
-.notion-menu.open {
-  display: block;
-}
-
-.notion-item {
-  padding: 8px 12px;
-  font-size: 13px;
-  cursor: pointer;
-  transition: background 0.15s ease;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-
-.notion-item:hover {
-  background: #f1f5f9;
-  color: var(--pri);
-}
+    /* Menú desplegable flotante con scroll */
+    .notion-dropdown {
+      position: relative;
+      width: 100%;
+    }
+    .notion-menu {
+      display: none;
+      position: absolute;
+      top: 100%;
+      left: 0;
+      right: 0;
+      z-index: 9999;
+      background: #ffffff;
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      box-shadow: 0 10px 25px rgba(0, 0, 0, 0.15);
+      max-height: 180px;
+      overflow-y: auto;
+      margin-top: 4px;
+    }
+    .notion-menu.open {
+      display: block;
+    }
+    .notion-item {
+      padding: 8px 12px;
+      font-size: 13px;
+      cursor: pointer;
+      transition: background 0.15s ease;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .notion-item:hover {
+      background: #f1f5f9;
+      color: var(--pri);
+    }
   </style>
 </head>
 <body>
@@ -616,7 +613,7 @@
   <div class="pin-entry-box">
     <h2 style="margin:0; font-size: 1.5rem;">📱 Classroom Remote</h2>
     <p style="margin:0; font-size: 0.9rem; color: #94a3b8;">Introduce el PIN de 4 dígitos para conectar</p>
-    <input type="number" id="pinInput" class="pin-input" placeholder="0000" maxlength="4" oninput="if(this.value.length===4) connectWithPin();" />
+    <input type="number" id="pinInput" class="pin-input" value="1980" placeholder="1980" maxlength="4" oninput="if(this.value.length===4) connectWithPin();" />
     <button class="btn-remote" onclick="connectWithPin()">🚀 Conectar</button>
   </div>
 </div>
@@ -656,7 +653,7 @@
     <h3 style="margin:0; color:var(--ink);">📱 Mando a distancia</h3>
     <div style="background: #f1f5f9; padding: 12px 20px; border-radius: 12px; border: 2px dashed #8b5cf6;">
       <div style="font-size: 11px; font-weight: 700; color: #64748b; text-transform: uppercase;">PIN de Conexión Rápida</div>
-      <div id="displayPinCode" style="font-size: 2.2rem; font-weight: 900; color: #2563eb; letter-spacing: 4px;">----</div>
+      <div id="displayPinCode" style="font-size: 2.2rem; font-weight: 900; color: #2563eb; letter-spacing: 4px;">1980</div>
     </div>
     <div id="qrcode"></div>
     <p style="margin:0; font-size:12px; color:var(--muted);">Escanea el QR o introduce el PIN en la App Web</p>
@@ -759,6 +756,7 @@ let filtered = [];
 let index = 0;
 let filterMemory = {};
 let hasUnsavedChanges = false;
+const filterIndexMemory = {};
 
 const urlParams = new URLSearchParams(window.location.search);
 const isEmbedMode = urlParams.get('embed') === '1';
@@ -778,10 +776,8 @@ window.addEventListener('beforeunload', (e) => {
   }
 });
 
-// Receptor de sincronización de mazo aleatorio para vistas emparejadas e iframes
 window.addEventListener('message', (event) => {
   if (event.data && event.data.type === 'SHUFFLE_DECK' && Array.isArray(event.data.newDeck)) {
-    // Actualizamos el mazo con la mezcla recibida y reaplicamos la vista
     procesarMazo(event.data.newDeck);
     applyFilters();
   }
@@ -1033,7 +1029,6 @@ function navCard(e, dir) {
   playCardSlide();
   index = (index + dir + filtered.length) % filtered.length;
   
-  // Guardamos la nueva posición en la memoria del filtro actual
   const searchInputEl = document.getElementById('searchInput');
   const searchText = searchInputEl ? searchInputEl.value.trim().toLowerCase() : '';
   const currentFilterKey = `${filterCourse}|${filterSubj}|${filterLvl}|${confirmedTopics.join(',')}|${searchText}`;
@@ -1232,17 +1227,12 @@ function updateVisualFilterButtons() {
   renderCourseFilterButtons(); renderTopicControls(); 
 }
 
-// Objeto global para almacenar la posición en la que te quedaste según el filtro activo
-// Memoria para recordar la posición por cada combinación de filtros
-const filterIndexMemory = {};
-
 function applyFilters() {
   updateVisualFilterButtons();
 
   const searchInputEl = document.getElementById('searchInput');
   const searchText = searchInputEl ? searchInputEl.value.trim().toLowerCase() : '';
 
-  // Clave identificadora única de la vista de filtros actual
   const currentFilterKey = `${filterCourse}|${filterSubj}|${filterLvl}|${confirmedTopics.join(',')}|${searchText}`;
 
   filtered = deck.filter(card => {
@@ -1266,28 +1256,17 @@ function applyFilters() {
     return matchCourse && matchSubj && matchLvl && matchTopic && matchText;
   });
 
-  // Si ya existía un índice guardado para este filtro, lo recuperamos; de lo contrario, empezamos en 0
   if (filterIndexMemory[currentFilterKey] !== undefined) {
     index = filterIndexMemory[currentFilterKey];
   } else {
     index = 0;
   }
 
-  // Control de límites por si ha disminuido el número de tarjetas
   if (index >= filtered.length) {
     index = Math.max(0, filtered.length - 1);
   }
 
   updateView();
-}
-
-// Guarda la posición actual antes de cambiar de tarjeta (Añadir en tus funciones de cambio de tarjeta)
-function trackCurrentIndex() {
-  const searchInputEl = document.getElementById('searchInput');
-  const searchText = searchInputEl ? searchInputEl.value.trim().toLowerCase() : '';
-  const currentFilterKey = `\({filterCourse}|\){filterSubj}|\({filterLvl}|\){confirmedTopics.join(',')}|${searchText}`;
-  
-  filterIndexMemory[currentFilterKey] = index;
 }
 
 function openMediaLink(e, url) { 
@@ -1553,7 +1532,6 @@ let ytPlayTimeout = null;
 function handleCardClick(cardElement) {
   closeImgModal();
   
-  // Al girar la tarjeta, si el vídeo estaba maximizado, lo desmaximizamos de inmediato
   const container = document.getElementById('ytVideoContainer');
   if (container && container.classList.contains('maximized')) {
     toggleMaxVideo(null);
@@ -1574,31 +1552,15 @@ function handleCardClick(cardElement) {
         if (ytPlayTimeout) clearTimeout(ytPlayTimeout);
 
         iframe.contentWindow.postMessage(
-          JSON.stringify({
-            event: 'command',
-            func: 'pauseVideo',
-            args: []
-          }),
-          '*'
+          JSON.stringify({ event: 'command', func: 'pauseVideo', args: [] }), '*'
         );
-
         iframe.contentWindow.postMessage(
-          JSON.stringify({
-            event: 'command',
-            func: 'seekTo',
-            args: [startSec, true]
-          }),
-          '*'
+          JSON.stringify({ event: 'command', func: 'seekTo', args: [startSec, true] }), '*'
         );
 
         ytPlayTimeout = setTimeout(() => {
           iframe.contentWindow.postMessage(
-            JSON.stringify({
-              event: 'command',
-              func: 'playVideo',
-              args: []
-            }),
-            '*'
+            JSON.stringify({ event: 'command', func: 'playVideo', args: [] }), '*'
           );
         }, 2000);
       }
@@ -1615,32 +1577,19 @@ function handleCardClick(cardElement) {
     }
   } else {
     playCardSlide();
-
     if (ytPlayTimeout) clearTimeout(ytPlayTimeout);
 
     if (mediaBack && mediaBack.dataset.hasYt === "true") {
       const iframe = document.getElementById('ytIframe');
       if (iframe && iframe.contentWindow) {
         iframe.contentWindow.postMessage(
-          JSON.stringify({
-            event: 'command',
-            func: 'pauseVideo',
-            args: []
-          }),
-          '*'
+          JSON.stringify({ event: 'command', func: 'pauseVideo', args: [] }), '*'
         );
       }
     }
   }
   
   syncRemoteData();
-}
-
-function ensureVideoLoaded() {
-  const cardEl = document.getElementById('cardElement');
-  if (!cardEl.classList.contains('flipped')) {
-    handleCardClick(cardEl);
-  }
 }
 
 function toggleMaxVideo(e) {
@@ -1706,26 +1655,19 @@ function speakBritish(text) {
   window.speechSynthesis.speak(utterance);
 }
 
-// 2. MEJORA EN 'shuffleBtn': Mantiene la pregunta en pantalla al aleatorizar el mazo
 document.getElementById('shuffleBtn').onclick = () => {
   if (!deck || !deck.length) return;
   playCardSlide();
 
-  // 1. Barajamos el mazo global por completo
   shuffleArray(deck);
 
-  // 2. Al barajar todo, borramos la memoria de posiciones previas para empezar limpios
   for (let key in filterIndexMemory) {
     delete filterIndexMemory[key];
   }
 
-  // 3. Forzamos la posición a 0 (la nueva primera tarjeta tras el desorden)
   index = 0;
-
-  // 4. Actualizamos el listado filtrado con el nuevo orden aleatorio
   applyFilters();
 
-  // Sincronización con la vista dividida
   const paneL = document.getElementById('splitPaneL');
   const paneR = document.getElementById('splitPaneR');
   
@@ -1877,13 +1819,18 @@ setupMultiAutocomplete('editCourse', 'menuEdit', getAllAvailableCourses);
 setupMultiAutocomplete('addTopic', 'menuAddTopic', getAllAvailableTopics);
 setupMultiAutocomplete('editTopic', 'menuEditTopic', getAllAvailableTopics);
 
-/* LÓGICA DE CONTROL REMOTO CON PIN Y WEBRTC PEERJS */
+/* LÓGICA DE CONTROL REMOTO CON PIN FIJO 1980 Y RECONEXIÓN AUTOMÁTICA */
 let peer = null, conn = null;
-let generatedPin = "";
+let generatedPin = "1980";
 let remoteTarget = 'ALL';
+let activeRemoteTargetId = null;
 
 function sendRemoteCmd(cmd) {
-  if (conn) conn.send({ cmd: cmd, target: remoteTarget });
+  if (conn && conn.open) {
+    conn.send({ cmd: cmd, target: remoteTarget });
+  } else if (activeRemoteTargetId) {
+    setupRemoteConnection(activeRemoteTargetId);
+  }
   if (navigator.vibrate) navigator.vibrate(40);
 }
 
@@ -1896,15 +1843,26 @@ function setRemoteTarget(t) {
   sendRemoteCmd('SYNC');
 }
 
-let activeRemoteTargetId = null;
-
 function setupRemoteConnection(targetId) {
   activeRemoteTargetId = targetId;
-  if (peer) peer.destroy(); // Limpia conexiones antiguas congeladas
+
+  if (conn) {
+    try { conn.close(); } catch (e) {}
+    conn = null;
+  }
+  if (peer) {
+    try { peer.destroy(); } catch (e) {}
+    peer = null;
+  }
 
   peer = new Peer();
   peer.on('open', () => { 
-    conn = peer.connect(targetId);
+    conn = peer.connect(targetId, { reliable: true });
+
+    conn.on('open', () => {
+      conn.send({ cmd: 'SYNC', target: remoteTarget });
+    });
+
     conn.on('data', (data) => {
       if (data && data.type === 'CARD_SYNC') {
         document.getElementById('remoteQuestionText').textContent = data.question || 'Sin pregunta';
@@ -1920,12 +1878,10 @@ function setupRemoteConnection(targetId) {
   });
 }
 
-// Detecta cuando vuelves a encender la pantalla del móvil y reconecta al instante
+// Reconecta automáticamente al desbloquear el móvil
 document.addEventListener('visibilitychange', () => {
   if (document.visibilityState === 'visible' && activeRemoteTargetId) {
-    if (!conn || !conn.open) {
-      setupRemoteConnection(activeRemoteTargetId);
-    }
+    setupRemoteConnection(activeRemoteTargetId);
   }
 });
 
@@ -1942,19 +1898,16 @@ function initRemoteOrAppLogic() {
   if (isRemoteAppMode) {
     document.getElementById('appView').style.display = 'none';
     document.getElementById('pinView').style.display = 'flex';
-    // Opcional: deja el campo ya rellenado con 1234
-    document.getElementById('pinInput').value = '1234'; 
+    document.getElementById('pinInput').value = '1980';
   } else if (remoteTargetId) {
     document.getElementById('appView').style.display = 'none';
     document.getElementById('remoteView').style.display = 'flex';
     setupRemoteConnection(remoteTargetId);
   } else {
-    // PANTALLA PRINCIPAL DE PROYECCIÓN: PIN FIJO
-    generatedPin = "1980"; 
+    generatedPin = "1980";
     const mainPeerId = 'classroom-pin-' + generatedPin;
 
     peer = new Peer(mainPeerId);
-    // ... el resto de la función sigue igual ...
     
     peer.on('open', (id) => {
       document.getElementById('displayPinCode').textContent = generatedPin;
@@ -2090,7 +2043,6 @@ function closeSplitModal() {
   document.getElementById('splitModal').classList.remove('open');
 }
 
-// 3. MEJORA EN 'activateSplitView': Pasa el estado actual del mazo y no el mazo original
 function activateSplitView() {
   const cL = document.getElementById('splitCourseL').value;
   const sL = document.getElementById('splitSubjL').value;
@@ -2106,7 +2058,6 @@ function activateSplitView() {
   const srcL = `${basePath}?embed=1&course=${encodeURIComponent(cL)}&subj=${encodeURIComponent(sL)}&topic=${encodeURIComponent(tL)}&lvl=${encodeURIComponent(lL)}`;
   const srcR = `${basePath}?embed=1&course=${encodeURIComponent(cR)}&subj=${encodeURIComponent(sR)}&topic=${encodeURIComponent(tR)}&lvl=${encodeURIComponent(lR)}`;
 
-  // Compartimos la versión viva (ya mezclada si procede) del mazo con los marcos
   window.deck = deck;
 
   document.getElementById('splitPaneL').src = srcL;
