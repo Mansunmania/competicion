@@ -428,6 +428,7 @@ let championsHistory = [];
 let currentGoalsA = 0;
 let currentGoalsB = 0;
 let showChampionCelebration = false;
+let manualEditMatchId = null;
 
 let championsData = {
   students: [],
@@ -512,6 +513,7 @@ function resetAllCompetition() {
   currentGoalsA = 0;
   currentGoalsB = 0;
   showChampionCelebration = false;
+  manualEditMatchId = null;
 
   localStorage.removeItem(getStorageKey());
   document.getElementById('qualifiedStudentsInput').value = '';
@@ -670,6 +672,7 @@ async function switchCourse(newCourse) {
   currentGoalsA = 0;
   currentGoalsB = 0;
   showChampionCelebration = false;
+  manualEditMatchId = null;
   markSaved();
   await initApp();
 }
@@ -701,6 +704,7 @@ async function initApp() {
     }
   }
 
+  manualEditMatchId = null;
   toggleSetupPanel((championsData.matches || []).length === 0);
   renderAll();
 }
@@ -1005,6 +1009,7 @@ document.getElementById('btnAcceptTournament').onclick = () => {
     currentGoalsA = 0;
     currentGoalsB = 0;
     showChampionCelebration = false;
+    manualEditMatchId = null;
     markUnsaved();
     saveChampions();
 
@@ -1164,6 +1169,7 @@ function renderStandings() {
 
 function openMatchForEditing(match) {
   showChampionCelebration = false;
+  manualEditMatchId = match.result ? match.id : null;
   championsData.currentMatchId = match.id;
   if (match.result && match.result.includes('-')) {
     const [gA, gB] = match.result.split('-').map(n => parseInt(n, 10));
@@ -1327,6 +1333,7 @@ function renderCurrentMatch() {
       if (championsHistory.length === 0) return;
       championsData = JSON.parse(championsHistory.pop());
       showChampionCelebration = false;
+      manualEditMatchId = null;
       markUnsaved(); saveChampions(); renderAll();
     };
 
@@ -1334,9 +1341,15 @@ function renderCurrentMatch() {
     return;
   }
 
-  let match = championsData.matches.find(m => m.id === championsData.currentMatchId)
-    || championsData.matches.find(m => !m.result)
-    || finalMatch;
+  let match = null;
+  if (manualEditMatchId) {
+    match = championsData.matches.find(m => m.id === manualEditMatchId);
+  }
+  if (!match) {
+    match = championsData.matches.find(m => m.id === championsData.currentMatchId && !m.result)
+      || championsData.matches.find(m => !m.result)
+      || finalMatch;
+  }
 
   if (!match) {
     box.innerHTML = `<div class="muted-box">No hay partido activo. Configura la competición o carga un JSON.</div>`;
@@ -1345,7 +1358,7 @@ function renderCurrentMatch() {
 
   championsData.currentMatchId = match.id;
   const isPlayoff = match.type === 'playoff';
-  const isEditing = Boolean(match.result);
+  const isEditing = Boolean(match.result && manualEditMatchId === match.id);
 
   box.innerHTML = `
     ${isEditing ? `
@@ -1385,6 +1398,7 @@ function renderCurrentMatch() {
     document.getElementById('btnClearResult').onclick = () => {
       pushToHistory();
       match.result = null;
+      manualEditMatchId = null;
       currentGoalsA = 0; currentGoalsB = 0;
       showChampionCelebration = false;
       markUnsaved();
@@ -1400,7 +1414,10 @@ function renderCurrentMatch() {
 
     pushToHistory();
     match.result = `${currentGoalsA}-${currentGoalsB}`;
+    manualEditMatchId = null;
     playMatchSound(currentGoalsA !== currentGoalsB);
+
+    syncPlayoffsBracket();
 
     if (match.round === 'FINAL') {
       showChampionCelebration = true;
@@ -1418,6 +1435,7 @@ function renderCurrentMatch() {
     if (championsHistory.length === 0) return;
     championsData = JSON.parse(championsHistory.pop());
     showChampionCelebration = false;
+    manualEditMatchId = null;
     markUnsaved(); saveChampions(); renderAll();
   };
 
@@ -1445,6 +1463,7 @@ document.getElementById('importChampionsFile').addEventListener('change', async 
     championsData = JSON.parse(await file.text());
     championsHistory = [];
     showChampionCelebration = false;
+    manualEditMatchId = null;
     currentGoalsA = 0; currentGoalsB = 0;
     markSaved(); saveChampions();
     toggleSetupPanel((championsData.matches || []).length === 0);
