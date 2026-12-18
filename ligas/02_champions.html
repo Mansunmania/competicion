@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Champions League</title>
+  <title>LeagueBoard Classroom - Champions League</title>
   <style>
     :root {
       --bg: #0f172a; --card: #1e293b; --ink: #f8fafc; --muted: #94a3b8;
@@ -23,7 +23,6 @@
       border-radius: 10px; font-size: 13px; font-weight: 600; display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 8px;
     }
     .badge { padding: 3px 8px; border-radius: 6px; font-size: 11px; text-transform: uppercase; letter-spacing: 0.5px; }
-    .badge-drive { background: #064e3b; color: #6ee7b7; border: 1px solid #047857; }
     .badge-local { background: #78350f; color: #fde047; border: 1px solid #b45309; }
 
     .panel { background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 14px; box-shadow: 0 4px 12px rgba(0,0,0,.3); margin-bottom: 14px; }
@@ -302,7 +301,7 @@
         <option value="5">5º Ed. Primaria</option>
         <option value="6">6º Ed. Primaria</option>
       </select>
-      <span id="dataSourceBadge" class="badge badge-local">Cargando...</span>
+      <span id="dataSourceBadge" class="badge badge-local">Sin datos</span>
       <span id="unsavedBadge" style="display:none; font-size:11px; color:var(--warn);">● Cambios sin exportar</span>
     </div>
     <div style="display:flex; gap:8px; flex-wrap:wrap;">
@@ -414,8 +413,6 @@
 </div>
 
 <script>
-const APPS_SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbzUIijdWpsEBlYr2VYRrIsozuyXgS4Q32fkzuYxG-szocv4pb5-KLiaVDgH4tErXTUzbA/exec';
-
 let currentCourse = '5';
 let rawLigaAData = null;
 let rawLigaBData = null;
@@ -430,6 +427,8 @@ let currentGoalsB = 0;
 let showChampionCelebration = false;
 let manualEditMatchId = null;
 
+const courseStates = {};
+
 let championsData = {
   students: [],
   matches: [],
@@ -437,16 +436,19 @@ let championsData = {
   playoffsGenerated: false
 };
 
-function getStorageKey() { return `leagueboard_02_champions_data_v1_${currentCourse}`; }
-function getDriveFilename() { return `02_champions_${currentCourse}.json`; }
-function getYYMMDD() {
-  const now = new Date();
-  const yy = String(now.getFullYear()).slice(-2);
-  const mm = String(now.getMonth() + 1).padStart(2, '0');
-  const dd = String(now.getDate()).padStart(2, '0');
+function getStorageKey(course = currentCourse) { return `leagueboard_02_champions_data_v1_${course}`; }
+
+function formatYYMMDD(dateObj) {
+  const yy = String(dateObj.getFullYear()).slice(-2);
+  const mm = String(dateObj.getMonth() + 1).padStart(2, '0');
+  const dd = String(dateObj.getDate()).padStart(2, '0');
   return `${yy}${mm}${dd}`;
 }
-function getExportFilename() { return `02_champions_${currentCourse}_${getYYMMDD()}.json`; }
+
+function getExportFilename(course = currentCourse) {
+  return `02_champions_${course}_${formatYYMMDD(new Date())}.json`;
+}
+
 function uid() { return Math.random().toString(36).slice(2, 10); }
 
 function normName(s) {
@@ -477,6 +479,19 @@ function checkUnsavedGuard(msg = 'Tienes cambios sin guardar en esta Champions. 
     return confirm(msg);
   }
   return true;
+}
+
+function snapshotCurrentCourseState() {
+  courseStates[currentCourse] = {
+    championsData: JSON.parse(JSON.stringify(championsData)),
+    championsHistory: [...championsHistory],
+    currentGoalsA,
+    currentGoalsB,
+    showChampionCelebration,
+    manualEditMatchId,
+    isUnsaved,
+    badgeLabel: document.getElementById('dataSourceBadge')?.textContent || 'Sin datos'
+  };
 }
 
 function toggleSetupPanel(forceState) {
@@ -515,11 +530,12 @@ function resetAllCompetition() {
   showChampionCelebration = false;
   manualEditMatchId = null;
 
-  localStorage.removeItem(getStorageKey());
+  delete courseStates[currentCourse];
+  localStorage.removeItem(getStorageKey(currentCourse));
   document.getElementById('qualifiedStudentsInput').value = '';
   document.getElementById('reviewGrid').innerHTML = '';
   document.getElementById('reviewPanel').style.display = 'none';
-  updateBadge('local', 'Sin datos');
+  updateBadge('Sin datos');
   markSaved();
   toggleSetupPanel(true);
   renderAll();
@@ -651,60 +667,67 @@ function triggerConfetti() {
   animate();
 }
 
-function updateBadge(type, label) {
+function updateBadge(label) {
   const badge = document.getElementById('dataSourceBadge');
   if (!badge) return;
-  badge.className = `badge ${type === 'drive' ? 'badge-drive' : 'badge-local'}`;
+  badge.className = 'badge badge-local';
   badge.textContent = label;
 }
 
 function saveChampions() {
-  localStorage.setItem(getStorageKey(), JSON.stringify(championsData));
+  localStorage.setItem(getStorageKey(currentCourse), JSON.stringify(championsData));
+  snapshotCurrentCourseState();
 }
 
-async function switchCourse(newCourse) {
+function switchCourse(newCourse) {
+  if (newCourse === currentCourse) return;
   if (!checkUnsavedGuard()) {
     document.getElementById('courseSelector').value = currentCourse;
     return;
   }
+  snapshotCurrentCourseState();
   currentCourse = newCourse;
+  initApp({ preferCache: true });
+}
+
+function initApp({ preferCache = false } = {}) {
+  if (preferCache && courseStates[currentCourse]) {
+    const st = courseStates[currentCourse];
+    championsData = JSON.parse(JSON.stringify(st.championsData));
+    championsHistory = [...st.championsHistory];
+    currentGoalsA = st.currentGoalsA;
+    currentGoalsB = st.currentGoalsB;
+    showChampionCelebration = st.showChampionCelebration;
+    manualEditMatchId = st.manualEditMatchId;
+    isUnsaved = st.isUnsaved;
+    updateUnsavedBadge();
+    updateBadge(st.badgeLabel);
+    toggleSetupPanel((championsData.matches || []).length === 0);
+    renderAll();
+    return;
+  }
+
   championsHistory = [];
   currentGoalsA = 0;
   currentGoalsB = 0;
   showChampionCelebration = false;
   manualEditMatchId = null;
   markSaved();
-  await initApp();
-}
 
-async function initApp() {
-  let loadedFromDrive = false;
-
-  try {
-    const res = await fetch(`${APPS_SCRIPT_URL}?file=${getDriveFilename()}`, { method: 'GET', redirect: 'follow' });
-    const result = await res.json();
-    if (result.success && result.data) {
-      championsData = result.data;
-      loadedFromDrive = true;
-      updateBadge('drive', '☁️ Drive (Actualizado)');
-      saveChampions();
-    }
-  } catch (e) {}
-
-  if (!loadedFromDrive) {
-    const saved = localStorage.getItem(getStorageKey());
-    if (saved) {
-      try {
-        championsData = JSON.parse(saved);
-        updateBadge('local', '💾 Local (Sin Drive)');
-      } catch (e) {}
-    } else {
+  const saved = localStorage.getItem(getStorageKey(currentCourse));
+  if (saved) {
+    try {
+      championsData = JSON.parse(saved);
+      updateBadge('💾 Local');
+    } catch (e) {
       championsData = { students: [], matches: [], currentMatchId: null, playoffsGenerated: false };
-      updateBadge('local', 'Sin datos');
+      updateBadge('Sin datos');
     }
+  } else {
+    championsData = { students: [], matches: [], currentMatchId: null, playoffsGenerated: false };
+    updateBadge('Sin datos');
   }
 
-  manualEditMatchId = null;
   toggleSetupPanel((championsData.matches || []).length === 0);
   renderAll();
 }
@@ -1010,6 +1033,7 @@ document.getElementById('btnAcceptTournament').onclick = () => {
     currentGoalsB = 0;
     showChampionCelebration = false;
     manualEditMatchId = null;
+    updateBadge('💾 Local');
     markUnsaved();
     saveChampions();
 
@@ -1190,7 +1214,7 @@ function renderPendingMatches() {
   const leagueMatches = championsData.matches.filter(m => m.type === 'league');
 
   if (!leagueMatches.length) {
-    box.innerHTML = '<div class="muted-box">Configura e inicia la Champions para ver el calendario.</div>';
+    box.innerHTML = '<div class="muted-box">Configura e inicia la Champions o carga un JSON.</div>';
     return;
   }
 
@@ -1446,7 +1470,7 @@ document.getElementById('exportBtn').onclick = () => {
   const blob = new Blob([JSON.stringify(championsData, null, 2)], { type: 'application/json' });
   const a = document.createElement('a');
   a.href = URL.createObjectURL(blob);
-  a.download = getExportFilename();
+  a.download = getExportFilename(currentCourse);
   a.click();
   markSaved();
 };
@@ -1465,10 +1489,11 @@ document.getElementById('importChampionsFile').addEventListener('change', async 
     showChampionCelebration = false;
     manualEditMatchId = null;
     currentGoalsA = 0; currentGoalsB = 0;
+    updateBadge(`📂 ${file.name}`);
     markSaved(); saveChampions();
     toggleSetupPanel((championsData.matches || []).length === 0);
     renderAll();
-    alert('Champions cargada con éxito.');
+    alert(`Champions cargada en ${currentCourse}º Ed. Primaria.`);
   } catch (err) {
     alert('Archivo JSON no válido.');
   }
