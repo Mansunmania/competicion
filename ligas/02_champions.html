@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>LeagueBoard Classroom - Champions League</title>
+  <title>Champions League</title>
   <style>
     :root {
       --bg: #0f172a; --card: #1e293b; --ink: #f8fafc; --muted: #94a3b8;
@@ -30,11 +30,13 @@
     label { display: block; font-size: 12px; color: var(--muted); margin-bottom: 4px; font-weight: bold; }
     input, select, textarea, button { font: inherit; }
     input, select, textarea { width: 100%; padding: 8px 10px; border: 1px solid var(--line); border-radius: 8px; background: #0f172a; color: #fff; font-size: 13px; }
+    input:disabled { opacity: 0.5; cursor: not-allowed; }
     textarea { font-family: monospace; }
 
     button { border: 0; border-radius: 8px; padding: 8px 12px; font-weight: 700; cursor: pointer; transition: opacity 0.2s, transform 0.12s; }
-    button:hover { opacity: 0.92; }
-    button:active { transform: scale(0.99); }
+    button:hover:not(:disabled) { opacity: 0.92; }
+    button:active:not(:disabled) { transform: scale(0.99); }
+    button:disabled { opacity: 0.45; cursor: not-allowed; }
     .btn { background: var(--pri); color: #fff; }
     .btn.secondary { background: #334155; color: #f1f5f9; }
     .btn.ok { background: var(--ok); color: #fff; }
@@ -298,16 +300,17 @@
     <div style="display:flex; align-items:center; gap:10px; flex-wrap:wrap;">
       <label style="margin:0; color:#fff;">Categoría:</label>
       <select id="courseSelector" style="width:auto; padding:4px 8px;" onchange="switchCourse(this.value)">
+        <option value="" disabled selected>Elige curso</option>
         <option value="5">5º Ed. Primaria</option>
         <option value="6">6º Ed. Primaria</option>
       </select>
-      <span id="dataSourceBadge" class="badge badge-local">Sin datos</span>
+      <span id="dataSourceBadge" class="badge badge-local">Elige curso</span>
       <span id="unsavedBadge" style="display:none; font-size:11px; color:var(--warn);">● Cambios sin exportar</span>
     </div>
     <div style="display:flex; gap:8px; flex-wrap:wrap;">
       <button class="btn secondary" style="font-size:11px;" id="toggleSetupBtn" onclick="onToggleSetupClick()">⚙️ Configurar Clasificados</button>
-      <button class="btn secondary" style="font-size:11px;" id="exportBtn">💾 Exportar JSON</button>
-      <button class="btn secondary" style="font-size:11px;" onclick="triggerImport()">📂 Cargar JSON</button>
+      <button class="btn secondary" style="font-size:11px;" id="exportBtn" disabled>💾 Exportar JSON</button>
+      <button class="btn secondary" style="font-size:11px;" id="importBtn" onclick="triggerImport()" disabled>📂 Cargar JSON</button>
       <button class="btn bad" style="font-size:11px;" id="resetAllBtn" onclick="resetAllCompetition()">🗑️ Borrar Todo / Nueva</button>
       <input type="file" id="importChampionsFile" accept="application/json" style="display:none" />
     </div>
@@ -320,7 +323,7 @@
       <div class="slot-badge">Clase A</div>
       <div>
         <label>Liga JSON (Clase A) <span id="statusLigaA" class="file-status">✓ Cargada</span></label>
-        <input type="file" id="ligaAFile" accept="application/json" />
+        <input type="file" id="ligaAFile" accept="application/json" disabled />
       </div>
       <div>
         <label>Seleccionar clase en Liga A</label>
@@ -336,7 +339,7 @@
       <div class="slot-badge">Clase B</div>
       <div>
         <label>Liga JSON (Clase B) <span id="statusLigaB" class="file-status">✓ Cargada</span></label>
-        <input type="file" id="ligaBFile" accept="application/json" />
+        <input type="file" id="ligaBFile" accept="application/json" disabled />
       </div>
       <div>
         <label>Seleccionar clase en Liga B</label>
@@ -413,7 +416,7 @@
 </div>
 
 <script>
-let currentCourse = '5';
+let currentCourse = '';
 let rawLigaAData = null;
 let rawLigaBData = null;
 let rawCupAData = null;
@@ -435,6 +438,26 @@ let championsData = {
   currentMatchId: null,
   playoffsGenerated: false
 };
+
+function hasCourseSelected() {
+  return currentCourse === '5' || currentCourse === '6';
+}
+
+function requireCourse(message = 'Primero debes elegir el curso (5º o 6º) en el selector de arriba.') {
+  if (hasCourseSelected()) return true;
+  alert(message);
+  const sel = document.getElementById('courseSelector');
+  if (sel) sel.focus();
+  return false;
+}
+
+function updateCourseControlsState() {
+  const ready = hasCourseSelected();
+  document.getElementById('exportBtn').disabled = !ready;
+  document.getElementById('importBtn').disabled = !ready;
+  document.getElementById('ligaAFile').disabled = !ready;
+  document.getElementById('ligaBFile').disabled = !ready;
+}
 
 function getStorageKey(course = currentCourse) { return `leagueboard_02_champions_data_v1_${course}`; }
 
@@ -482,6 +505,7 @@ function checkUnsavedGuard(msg = 'Tienes cambios sin guardar en esta Champions. 
 }
 
 function snapshotCurrentCourseState() {
+  if (!hasCourseSelected()) return;
   courseStates[currentCourse] = {
     championsData: JSON.parse(JSON.stringify(championsData)),
     championsHistory: [...championsHistory],
@@ -513,6 +537,7 @@ function onToggleSetupClick() {
 }
 
 function resetAllCompetition() {
+  if (!requireCourse('Primero elige el curso (5º o 6º) para saber qué Champions borrar.')) return;
   if (!checkUnsavedGuard('Tienes cambios sin exportar. ¿Seguro que quieres borrar todo e iniciar una Champions nueva?')) {
     return;
   }
@@ -675,6 +700,7 @@ function updateBadge(label) {
 }
 
 function saveChampions() {
+  if (!hasCourseSelected()) return;
   localStorage.setItem(getStorageKey(currentCourse), JSON.stringify(championsData));
   snapshotCurrentCourseState();
 }
@@ -687,10 +713,30 @@ function switchCourse(newCourse) {
   }
   snapshotCurrentCourseState();
   currentCourse = newCourse;
+  updateCourseControlsState();
   initApp({ preferCache: true });
 }
 
 function initApp({ preferCache = false } = {}) {
+  updateCourseControlsState();
+
+  if (!hasCourseSelected()) {
+    championsData = { students: [], matches: [], currentMatchId: null, playoffsGenerated: false };
+    championsHistory = [];
+    currentGoalsA = 0;
+    currentGoalsB = 0;
+    showChampionCelebration = false;
+    manualEditMatchId = null;
+    markSaved();
+    updateBadge('Elige curso');
+    toggleSetupPanel(true);
+    renderStandings();
+    renderPendingMatches();
+    renderPlayoffsBracket();
+    renderCurrentMatch();
+    return;
+  }
+
   if (preferCache && courseStates[currentCourse]) {
     const st = courseStates[currentCourse];
     championsData = JSON.parse(JSON.stringify(st.championsData));
@@ -777,6 +823,10 @@ function handleCupUpload(inputEl, statusId, setter) {
 
 document.getElementById('ligaAFile').addEventListener('change', async (e) => {
   const file = e.target.files[0]; if (!file) return;
+  if (!requireCourse('Primero debes elegir el curso (5º o 6º) antes de cargar un JSON de Liga.')) {
+    e.target.value = '';
+    return;
+  }
   try {
     rawLigaAData = JSON.parse(await file.text());
     setFileStatus('statusLigaA', '✓ Cargada', false);
@@ -789,6 +839,10 @@ document.getElementById('ligaAFile').addEventListener('change', async (e) => {
 
 document.getElementById('ligaBFile').addEventListener('change', async (e) => {
   const file = e.target.files[0]; if (!file) return;
+  if (!requireCourse('Primero debes elegir el curso (5º o 6º) antes de cargar un JSON de Liga.')) {
+    e.target.value = '';
+    return;
+  }
   try {
     rawLigaBData = JSON.parse(await file.text());
     setFileStatus('statusLigaB', '✓ Cargada', false);
@@ -973,6 +1027,7 @@ function renderReviewPanel() {
 }
 
 document.getElementById('btnCompute').onclick = () => {
+  if (!requireCourse('Primero debes elegir el curso (5º o 6º) antes de calcular clasificados.')) return;
   const configs = [
     { key: 'A', liga: rawLigaAData, classId: document.getElementById('classSelectA').value, cup: rawCupAData },
     { key: 'B', liga: rawLigaBData, classId: document.getElementById('classSelectB').value, cup: rawCupBData }
@@ -1006,6 +1061,7 @@ document.getElementById('btnCompute').onclick = () => {
 };
 
 document.getElementById('btnAcceptTournament').onclick = () => {
+  if (!requireCourse('Primero debes elegir el curso (5º o 6º) antes de crear la competición.')) return;
   const pendingPrelim = computedSlots.find(s => s.prelimPair && !s.prelimWinner);
   if (pendingPrelim) {
     alert(`Debes elegir al ganador/a de la ronda preliminar en ${pendingPrelim.label} antes de crear la competición.`);
@@ -1020,7 +1076,7 @@ document.getElementById('btnAcceptTournament').onclick = () => {
     return;
   }
 
-  if (confirm(`¿Crear la Champions League con estos ${list.length} participantes?`)) {
+  if (confirm(`¿Crear la Champions League de ${currentCourse}º con estos ${list.length} participantes?`)) {
     const newMatches = generateRoundRobin(list);
     championsData = {
       students: list,
@@ -1214,7 +1270,7 @@ function renderPendingMatches() {
   const leagueMatches = championsData.matches.filter(m => m.type === 'league');
 
   if (!leagueMatches.length) {
-    box.innerHTML = '<div class="muted-box">Configura e inicia la Champions o carga un JSON.</div>';
+    box.innerHTML = '<div class="muted-box">Elige curso y configura o carga un JSON para ver el calendario.</div>';
     return;
   }
 
@@ -1376,7 +1432,7 @@ function renderCurrentMatch() {
   }
 
   if (!match) {
-    box.innerHTML = `<div class="muted-box">No hay partido activo. Configura la competición o carga un JSON.</div>`;
+    box.innerHTML = `<div class="muted-box">No hay partido activo. Elige curso y configura o carga un JSON.</div>`;
     return;
   }
 
@@ -1467,6 +1523,7 @@ function renderCurrentMatch() {
 }
 
 document.getElementById('exportBtn').onclick = () => {
+  if (!requireCourse('Primero debes elegir el curso (5º o 6º) antes de exportar el JSON.')) return;
   const blob = new Blob([JSON.stringify(championsData, null, 2)], { type: 'application/json' });
   const a = document.createElement('a');
   a.href = URL.createObjectURL(blob);
@@ -1476,6 +1533,7 @@ document.getElementById('exportBtn').onclick = () => {
 };
 
 function triggerImport() {
+  if (!requireCourse('Primero debes elegir el curso (5º o 6º) antes de cargar un JSON.')) return;
   if (checkUnsavedGuard()) {
     document.getElementById('importChampionsFile').click();
   }
@@ -1483,6 +1541,10 @@ function triggerImport() {
 
 document.getElementById('importChampionsFile').addEventListener('change', async (e) => {
   const file = e.target.files[0]; if (!file) return;
+  if (!requireCourse('Primero debes elegir el curso (5º o 6º) antes de cargar un JSON.')) {
+    e.target.value = '';
+    return;
+  }
   try {
     championsData = JSON.parse(await file.text());
     championsHistory = [];
