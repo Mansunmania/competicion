@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Champions League</title>
+  <title>LeagueBoard Classroom - Champions League</title>
   <style>
     :root {
       --bg: #0f172a; --card: #1e293b; --ink: #f8fafc; --muted: #94a3b8;
@@ -13,11 +13,11 @@
     * { box-sizing: border-box; }
     body { margin: 0; font-family: system-ui, sans-serif; background: var(--bg); color: var(--ink); padding-bottom: 50px; }
     header { padding: 16px 20px; background: linear-gradient(135deg, #1e1b4b, #312e81, #1e3a8a); color: #fff; text-align: center; border-bottom: 2px solid var(--gold); }
-    header h1 { margin: 0; font-size: 24px; letter-spacing: 2px; text-transform: uppercase; color: var(--gold); } 
+    header h1 { margin: 0; font-size: 24px; letter-spacing: 2px; text-transform: uppercase; color: var(--gold); }
     header p { margin: 4px 0 0; opacity: 0.9; font-size: 14px; }
-    
+
     .wrap { padding: 16px; max-width: 1400px; margin: 0 auto; }
-    
+
     .status-bar {
       margin-bottom: 12px; padding: 10px 14px; background: var(--card); border: 1px solid var(--line);
       border-radius: 10px; font-size: 13px; font-weight: 600; display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 8px;
@@ -26,29 +26,116 @@
     .badge-drive { background: #064e3b; color: #6ee7b7; border: 1px solid #047857; }
     .badge-local { background: #78350f; color: #fde047; border: 1px solid #b45309; }
 
-    .grid-setup { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 14px; margin-bottom: 16px; }
-    .panel { background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 14px; box-shadow: 0 4px 12px rgba(0,0,0,.3); }
-    
+    .panel { background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 14px; box-shadow: 0 4px 12px rgba(0,0,0,.3); margin-bottom: 14px; }
+
     label { display: block; font-size: 12px; color: var(--muted); margin-bottom: 4px; font-weight: bold; }
     input, select, textarea, button { font: inherit; }
     input, select, textarea { width: 100%; padding: 8px 10px; border: 1px solid var(--line); border-radius: 8px; background: #0f172a; color: #fff; font-size: 13px; }
     textarea { font-family: monospace; }
-    
+
     button { border: 0; border-radius: 8px; padding: 8px 12px; font-weight: 700; cursor: pointer; transition: opacity 0.2s; }
     button:hover { opacity: 0.9; }
     .btn { background: var(--pri); color: #fff; }
     .btn.secondary { background: #334155; color: #f1f5f9; }
     .btn.ok { background: var(--ok); color: #fff; }
     .btn.gold { background: var(--gold); color: #0f172a; }
+    .btn.warn { background: var(--warn); color: #0f172a; }
     .btn.bad { background: var(--bad); color: #fff; }
 
     .btn.undo { background: var(--warn); color: #0f172a; margin-top: 8px; width: 100%; text-align: center; }
     .btn.undo:disabled { background: #334155; color: #64748b; cursor: not-allowed; opacity: 0.5; }
 
-    .section-title { font-size: 12px; font-weight: 800; margin: 10px 0 6px; color: var(--gold); text-transform: uppercase; letter-spacing: 0.5px; }
+    .section-title { font-size: 12px; font-weight: 800; margin: 4px 0 8px; color: var(--gold); text-transform: uppercase; letter-spacing: 0.5px; }
+
+    /* Dos líneas independientes para Clase A y Clase B */
+    .slot-row {
+      display: grid;
+      grid-template-columns: 90px 1fr 1fr 1fr;
+      gap: 12px;
+      align-items: end;
+      background: #0f172a;
+      border: 1px solid var(--line);
+      border-radius: 10px;
+      padding: 12px;
+      margin-bottom: 10px;
+    }
+    .slot-badge {
+      background: #1e3a8a;
+      color: #93c5fd;
+      border-radius: 8px;
+      padding: 10px 6px;
+      text-align: center;
+      font-weight: 800;
+      font-size: 12px;
+      text-transform: uppercase;
+      align-self: center;
+    }
+    .file-status { color: var(--ok); font-weight: 700; font-size: 11px; margin-left: 6px; display: none; }
+
+    /* Panel de confirmación y preliminares */
+    .review-panel {
+      background: #0b1329;
+      border: 2px solid var(--gold);
+      border-radius: 12px;
+      padding: 14px;
+      margin-top: 12px;
+      display: none;
+    }
+    .review-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(290px, 1fr));
+      gap: 12px;
+      margin-bottom: 12px;
+    }
+    .review-card {
+      background: var(--card);
+      border: 1px solid var(--line);
+      border-radius: 10px;
+      padding: 12px;
+    }
+    .review-card h4 { margin: 0 0 8px; font-size: 13px; color: var(--gold); text-transform: uppercase; }
+    .qual-list { list-style: none; padding: 0; margin: 0; font-size: 13px; }
+    .qual-list li {
+      padding: 5px 8px;
+      margin-bottom: 4px;
+      background: #0f172a;
+      border-radius: 6px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      border: 1px solid var(--line);
+    }
+    .tag { font-size: 10px; padding: 2px 6px; border-radius: 99px; font-weight: 700; }
+    .tag-liga { background: #1e3a8a; color: #93c5fd; }
+    .tag-copa { background: #064e3b; color: #6ee7b7; }
+    .tag-prelim { background: #78350f; color: #fde047; }
+
+    .prelim-box {
+      margin-top: 10px;
+      padding: 10px;
+      border: 1px dashed var(--warn);
+      border-radius: 8px;
+      background: rgba(245, 158, 11, 0.08);
+    }
+    .prelim-box p { margin: 0 0 8px; font-size: 12px; color: #fde68a; }
+    .prelim-choices { display: flex; gap: 8px; flex-wrap: wrap; }
+    .prelim-btn {
+      flex: 1;
+      min-width: 120px;
+      background: #1e293b;
+      color: #fff;
+      border: 1px solid var(--line);
+      padding: 8px 10px;
+      font-size: 12px;
+    }
+    .prelim-btn.selected {
+      background: var(--ok);
+      color: #0f172a;
+      border-color: var(--ok);
+    }
 
     .main-grid { display: grid; grid-template-columns: 380px 1fr; gap: 14px; }
-    
+
     table { width: 100%; border-collapse: collapse; margin-top: 8px; }
     th, td { padding: 6px 4px; border-bottom: 1px solid var(--line); text-align: center; font-size: 12px; }
     th:nth-child(2), td:nth-child(2) { text-align: left; }
@@ -63,17 +150,12 @@
     .counter-value { font-size: 18px; font-weight: 800; min-width: 20px; text-align: center; color: var(--gold); }
 
     .muted-box { background: #0f172a; border: 1px dashed var(--line); padding: 12px; border-radius: 10px; text-align: center; font-size: 13px; color: var(--muted); }
-    
+
     .list { display: flex; flex-direction: column; gap: 6px; max-height: 40vh; overflow-y: auto; }
     .item { display: flex; gap: 8px; align-items: center; justify-content: space-between; border: 1px solid var(--line); border-radius: 8px; padding: 6px 10px; background: #0f172a; cursor: pointer; }
     .item:hover { border-color: var(--pri); }
     .pill { font-size: 10px; padding: 3px 6px; border-radius: 99px; background: #1e3a8a; color: #93c5fd; }
 
-    .class-checkboxes { display: flex; flex-direction: column; gap: 4px; max-height: 100px; overflow-y: auto; background: #0f172a; padding: 6px; border-radius: 6px; border: 1px solid var(--line); margin-top: 4px; }
-    .class-checkboxes label { display: flex; align-items: center; gap: 8px; font-size: 12px; color: #fff; cursor: pointer; }
-    .class-checkboxes input { width: auto; }
-
-    /* Estilos del Cuadro de Playoffs */
     .playoffs-bracket { display: flex; flex-direction: column; gap: 10px; background: #0b1329; border: 1px solid var(--gold); border-radius: 12px; padding: 12px; margin-bottom: 14px; }
     .bracket-match { background: #1e293b; border: 1px solid var(--line); border-radius: 8px; padding: 8px 12px; display: flex; justify-content: space-between; align-items: center; cursor: pointer; }
     .bracket-match:hover { border-color: var(--gold); }
@@ -87,6 +169,11 @@
     .video-container iframe { width: 100%; height: 100%; border: 0; }
 
     #confettiCanvas { position: fixed; top: 0; left: 0; width: 100vw; height: 100vh; pointer-events: none; z-index: 999; display: none; }
+
+    @media (max-width: 900px) {
+      .slot-row { grid-template-columns: 1fr; }
+      .main-grid { grid-template-columns: 1fr; }
+    }
   </style>
 </head>
 <body>
@@ -109,43 +196,71 @@
       </select>
       <span id="dataSourceBadge" class="badge badge-local">Cargando...</span>
     </div>
-    <div style="display:flex; gap:8px;">
+    <div style="display:flex; gap:8px; flex-wrap:wrap;">
+      <button class="btn secondary" style="font-size:11px;" id="toggleSetupBtn" onclick="toggleSetupPanel()">⚙️ Configurar Clasificados</button>
       <button class="btn secondary" style="font-size:11px;" id="exportBtn">💾 Exportar JSON</button>
       <button class="btn secondary" style="font-size:11px;" onclick="triggerImport()">📂 Cargar JSON</button>
       <input type="file" id="importChampionsFile" accept="application/json" style="display:none" />
     </div>
   </div>
 
-  <div class="grid-setup">
-    <div class="panel">
-      <div class="section-title">1. Seleccionar Clases Participantes</div>
-      <div id="classSelectorBox" class="class-checkboxes">
-        <span style="font-size:11px; color:var(--muted);">Cargando clases...</span>
+  <!-- Panel de configuración manual (2 líneas: Liga + Clase + Copa) -->
+  <div id="setupPanel" class="panel">
+    <div class="section-title">Configuración de Clasificados (Carga Manual)</div>
+
+    <!-- Línea 1: Clase A -->
+    <div class="slot-row">
+      <div class="slot-badge">Clase A</div>
+      <div>
+        <label>Liga JSON (Clase A) <span id="statusLigaA" class="file-status">✓ Cargada</span></label>
+        <input type="file" id="ligaAFile" accept="application/json" />
       </div>
-      <button class="btn secondary" style="width:100%; margin-top:8px; font-size:11px;" id="reloadLigaBtn">🔄 Recargar Datos Liga</button>
+      <div>
+        <label>Seleccionar clase en Liga A</label>
+        <select id="classSelectA">
+          <option value="">-- Carga primero la Liga A --</option>
+        </select>
+      </div>
+      <div>
+        <label>Copa Six Seven JSON (Clase A) <span id="statusCupA" class="file-status">✓ Cargada</span></label>
+        <input type="file" id="cupAFile" accept="application/json" />
+      </div>
     </div>
 
-    <div class="panel">
-  <div class="section-title">2. Copas de Clase (Manual)</div>
-  <label style="display:flex; justify-content:space-between; align-items:center;">
-    <span>Copa Clase A (.json)</span>
-    <span id="statusCupA" style="color:var(--ok); font-weight:bold; display:none;">✓ Cargada</span>
-  </label>
-  <input type="file" id="cupAFile" accept="application/json" style="margin-bottom:10px;" />
+    <!-- Línea 2: Clase B -->
+    <div class="slot-row">
+      <div class="slot-badge">Clase B</div>
+      <div>
+        <label>Liga JSON (Clase B) <span id="statusLigaB" class="file-status">✓ Cargada</span></label>
+        <input type="file" id="ligaBFile" accept="application/json" />
+      </div>
+      <div>
+        <label>Seleccionar clase en Liga B</label>
+        <select id="classSelectB">
+          <option value="">-- Carga primero la Liga B --</option>
+        </select>
+      </div>
+      <div>
+        <label>Copa Six Seven JSON (Clase B) <span id="statusCupB" class="file-status">✓ Cargada</span></label>
+        <input type="file" id="cupBFile" accept="application/json" />
+      </div>
+    </div>
 
-  <label style="display:flex; justify-content:space-between; align-items:center;">
-    <span>Copa Clase B (.json)</span>
-    <span id="statusCupB" style="color:var(--ok); font-weight:bold; display:none;">✓ Cargada</span>
-  </label>
-  <input type="file" id="cupBFile" accept="application/json" />
-</div>
+    <div style="display:flex; gap:8px; justify-content:flex-end; flex-wrap:wrap;">
+      <button class="btn gold" id="btnCompute">⚡ Calcular Clasificados</button>
+    </div>
 
-    <div class="panel">
-      <div class="section-title">3. Lista Final de Clasificados</div>
-      <textarea id="qualifiedStudentsInput" rows="4" placeholder="Seleccione clases y pulse 'Calcular Clasificados'..."></textarea>
-      <div style="display:flex; gap:6px; margin-top:6px;">
-        <button class="btn gold" style="flex:1; font-size:11px;" id="btnCompute">⚡ Calcular Clasificados</button>
-        <button class="btn ok" style="flex:1; font-size:11px;" id="btnStartTournament">🏆 Iniciar Champions</button>
+    <!-- Panel inferior desplegable: revisión de clasificados y resolución de preliminares -->
+    <div id="reviewPanel" class="review-panel">
+      <div class="section-title" style="margin-top:0;">Revisión de Clasificados y Preliminares</div>
+      <div id="reviewGrid" class="review-grid"></div>
+
+      <label for="qualifiedStudentsInput">Lista final (editable manualmente si lo necesitas):</label>
+      <textarea id="qualifiedStudentsInput" rows="4" placeholder="Se rellena automáticamente al calcular..."></textarea>
+
+      <div style="display:flex; gap:8px; margin-top:10px; flex-wrap:wrap; justify-content:flex-end;">
+        <button class="btn secondary" onclick="document.getElementById('reviewPanel').style.display='none'">Cancelar</button>
+        <button class="btn ok" id="btnAcceptTournament">🏆 Aceptar y Crear Competición</button>
       </div>
     </div>
   </div>
@@ -171,8 +286,7 @@
     </div>
 
     <div style="display:flex; flex-direction:column; gap:14px;">
-      
-      <!-- Cuadro Independiente de Playoffs -->
+
       <div class="panel">
         <div class="section-title">Cuadro de Fase Final (Playoffs)</div>
         <div id="playoffsBox" class="playoffs-bracket">
@@ -198,12 +312,16 @@
 const APPS_SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbzUIijdWpsEBlYr2VYRrIsozuyXgS4Q32fkzuYxG-szocv4pb5-KLiaVDgH4tErXTUzbA/exec';
 
 let currentCourse = '5';
-let rawLigaData = null;
+let rawLigaAData = null;
+let rawLigaBData = null;
 let rawCupAData = null;
 let rawCupBData = null;
+
+// Estado temporal del cálculo de clasificación / preliminares
+let computedSlots = []; // [{ key:'A'|'B', label, top3Liga:[], cupDirect:null, prelimPair:null, prelimWinner:null, note:'' }]
+
 let isUnsaved = false;
 let championsHistory = [];
-
 let currentGoalsA = 0;
 let currentGoalsB = 0;
 
@@ -216,7 +334,16 @@ let championsData = {
 
 function getStorageKey() { return `leagueboard_02_champions_data_v1_${currentCourse}`; }
 function getDriveFilename() { return `02_champions_${currentCourse}.json`; }
-function uid(){ return Math.random().toString(36).slice(2,10); }
+function uid() { return Math.random().toString(36).slice(2, 10); }
+
+function normName(s) {
+  return String(s || '')
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .replace(/\s+/g, ' ')
+    .trim()
+    .toLowerCase();
+}
 
 window.addEventListener('beforeunload', (e) => {
   if (isUnsaved) { e.preventDefault(); e.returnValue = ''; }
@@ -227,9 +354,18 @@ function markSaved() { isUnsaved = false; }
 
 function checkUnsavedGuard() {
   if (isUnsaved) {
-    return confirm("Tienes cambios sin guardar en esta Champions. ¿Seguro que deseas continuar sin guardar?");
+    return confirm('Tienes cambios sin guardar en esta Champions. ¿Seguro que deseas continuar sin guardar?');
   }
   return true;
+}
+
+function toggleSetupPanel(forceState) {
+  const panel = document.getElementById('setupPanel');
+  if (typeof forceState === 'boolean') {
+    panel.style.display = forceState ? 'block' : 'none';
+  } else {
+    panel.style.display = panel.style.display === 'none' ? 'block' : 'none';
+  }
 }
 
 function pushToHistory() {
@@ -282,11 +418,9 @@ function playMatchSound(isVictory) {
         const oscGain = ctx.createGain();
         osc.type = 'triangle';
         osc.frequency.setValueAtTime(freq, ctx.currentTime + idx * 0.08);
-
         oscGain.gain.setValueAtTime(0.01, ctx.currentTime + idx * 0.08);
         oscGain.gain.exponentialRampToValueAtTime(0.15, ctx.currentTime + idx * 0.08 + 0.05);
         oscGain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + idx * 0.08 + 0.5);
-
         osc.connect(oscGain); oscGain.connect(ctx.destination);
         osc.start(ctx.currentTime + idx * 0.08); osc.stop(ctx.currentTime + idx * 0.08 + 0.5);
       });
@@ -294,13 +428,10 @@ function playMatchSound(isVictory) {
       const osc = ctx.createOscillator();
       const gain = ctx.createGain();
       osc.type = 'sawtooth';
-      
       osc.frequency.setValueAtTime(180, ctx.currentTime);
       osc.frequency.exponentialRampToValueAtTime(90, ctx.currentTime + 0.8);
-
       gain.gain.setValueAtTime(0.2, ctx.currentTime);
       gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.8);
-
       osc.connect(gain); gain.connect(ctx.destination);
       osc.start(); osc.stop(ctx.currentTime + 0.8);
     }
@@ -357,7 +488,7 @@ function triggerConfetti() {
 
 function updateBadge(type, label) {
   const badge = document.getElementById('dataSourceBadge');
-  if(!badge) return;
+  if (!badge) return;
   badge.className = `badge ${type === 'drive' ? 'badge-drive' : 'badge-local'}`;
   badge.textContent = label;
 }
@@ -379,7 +510,6 @@ async function switchCourse(newCourse) {
 async function initApp() {
   let loadedFromDrive = false;
 
-  // Prioridad 1: Intentar cargar desde Google Drive
   try {
     const res = await fetch(`${APPS_SCRIPT_URL}?file=${getDriveFilename()}`, { method: 'GET', redirect: 'follow' });
     const result = await res.json();
@@ -389,82 +519,96 @@ async function initApp() {
       updateBadge('drive', '☁️ Drive (Actualizado)');
       saveChampions();
     }
-  } catch(e) {}
+  } catch (e) {}
 
-  // Prioridad 2: Respaldo local si falle Drive
   if (!loadedFromDrive) {
     const saved = localStorage.getItem(getStorageKey());
     if (saved) {
       try {
         championsData = JSON.parse(saved);
         updateBadge('local', '💾 Local (Sin Drive)');
-      } catch(e){}
+      } catch (e) {}
     } else {
       championsData = { students: [], matches: [], currentMatchId: null, playoffsGenerated: false };
       updateBadge('local', 'Sin datos');
     }
   }
 
-  await fetchLigaData();
+  // Si ya hay un torneo iniciado, ocultamos el panel de configuración para limpiar la pantalla
+  toggleSetupPanel(championsData.matches.length === 0);
   renderAll();
 }
 
-async function fetchLigaData() {
-  const container = document.getElementById('classSelectorBox');
-  container.innerHTML = 'Cargando clases...';
-  try {
-    const res = await fetch(`${APPS_SCRIPT_URL}?file=01a_liga.json`, { method: 'GET', redirect: 'follow' });
-    const result = await res.json();
-    if (result.success && result.data) {
-      rawLigaData = result.data;
-      renderClassSelector();
-      return;
-    }
-  } catch(e) {}
-  
-  container.innerHTML = `<span style="color:var(--warn); font-size:11px;">Error al cargar liga desde Drive.</span>`;
-}
+function populateClassSelect(selectId, ligaData) {
+  const sel = document.getElementById(selectId);
+  sel.innerHTML = '';
 
-function renderClassSelector() {
-  const container = document.getElementById('classSelectorBox');
-  container.innerHTML = '';
-
-  if (!rawLigaData || !rawLigaData.classes) {
-    container.innerHTML = '<span style="font-size:11px;">No hay clases disponibles.</span>';
+  if (!ligaData || !Array.isArray(ligaData.classes) || ligaData.classes.length === 0) {
+    sel.innerHTML = '<option value="">-- Sin clases disponibles --</option>';
     return;
   }
 
-  rawLigaData.classes.forEach(cls => {
-    const lbl = document.createElement('label');
-    lbl.innerHTML = `<input type="checkbox" value="${cls.id}" checked> ${cls.name || cls.id}`;
-    container.appendChild(lbl);
+  const placeholder = document.createElement('option');
+  placeholder.value = '';
+  placeholder.textContent = '-- Elige una clase --';
+  sel.appendChild(placeholder);
+
+  ligaData.classes.forEach(cls => {
+    const opt = document.createElement('option');
+    opt.value = cls.id;
+    opt.textContent = cls.name || cls.id;
+    sel.appendChild(opt);
   });
 }
 
-// Carga de Copas sin alert y con tick verde visual
+// Carga manual Liga A y Liga B
+document.getElementById('ligaAFile').addEventListener('change', async (e) => {
+  const file = e.target.files[0]; if (!file) return;
+  try {
+    rawLigaAData = JSON.parse(await file.text());
+    document.getElementById('statusLigaA').style.display = 'inline';
+    populateClassSelect('classSelectA', rawLigaAData);
+  } catch (err) {
+    alert('JSON de Liga A no válido.');
+    document.getElementById('statusLigaA').style.display = 'none';
+  }
+});
+
+document.getElementById('ligaBFile').addEventListener('change', async (e) => {
+  const file = e.target.files[0]; if (!file) return;
+  try {
+    rawLigaBData = JSON.parse(await file.text());
+    document.getElementById('statusLigaB').style.display = 'inline';
+    populateClassSelect('classSelectB', rawLigaBData);
+  } catch (err) {
+    alert('JSON de Liga B no válido.');
+    document.getElementById('statusLigaB').style.display = 'none';
+  }
+});
+
+// Carga manual Copa A y Copa B
 document.getElementById('cupAFile').addEventListener('change', async (e) => {
-  const file = e.target.files[0]; if(!file) return;
-  try { 
-    rawCupAData = JSON.parse(await file.text()); 
+  const file = e.target.files[0]; if (!file) return;
+  try {
+    rawCupAData = JSON.parse(await file.text());
     document.getElementById('statusCupA').style.display = 'inline';
-  } catch(err){ 
-    alert('JSON de Copa A no válido.'); 
+  } catch (err) {
+    alert('JSON de Copa A no válido.');
     document.getElementById('statusCupA').style.display = 'none';
   }
 });
 
 document.getElementById('cupBFile').addEventListener('change', async (e) => {
-  const file = e.target.files[0]; if(!file) return;
-  try { 
-    rawCupBData = JSON.parse(await file.text()); 
+  const file = e.target.files[0]; if (!file) return;
+  try {
+    rawCupBData = JSON.parse(await file.text());
     document.getElementById('statusCupB').style.display = 'inline';
-  } catch(err){ 
-    alert('JSON de Copa B no válido.'); 
+  } catch (err) {
+    alert('JSON de Copa B no válido.');
     document.getElementById('statusCupB').style.display = 'none';
   }
 });
 
-// Función imprescindible que faltaba para procesar las clasificaciones del tablero
 function recalcBoard(board) {
   if (!board || !board.students) return [];
   const map = {};
@@ -474,8 +618,7 @@ function recalcBoard(board) {
     map[sName] = { name: sName, pts: 0, v: 0, e: 0, d: 0, gf: 0, gc: 0 };
   });
 
-  const matches = board.matches || [];
-  matches.forEach(m => {
+  (board.matches || []).forEach(m => {
     if (m.result) {
       const pA = m.a || m.player1 || m.home;
       const pB = m.b || m.player2 || m.away;
@@ -501,148 +644,186 @@ function recalcBoard(board) {
   return Object.values(map).sort((x, y) => y.pts - x.pts || (y.gf - y.gc) - (x.gf - x.gc) || x.name.localeCompare(y.name));
 }
 
-document.getElementById('btnCompute').onclick = () => {
-  if (!rawLigaData || !rawLigaData.classes) {
-    alert('No hay datos de liga cargados.');
-    return;
+function getShrekFionaBoard(ligaData, classId) {
+  const classBoards = (ligaData?.boards || []).filter(b => b.classId === classId);
+  if (!classBoards.length) return null;
+
+  // Prioriza explícitamente "Shrek & Fiona" si viene en el nombre/división
+  const byName = classBoards.find(b => normName(b.name || b.division || b.title || '').includes('shrek'));
+  if (byName) return byName;
+
+  // Si no, primera división (level === 0) o primer tablero
+  return classBoards.find(b => b.level === 0) || classBoards[0];
+}
+
+function resolveCupQualification(cupData, top3Liga) {
+  if (!cupData || !cupData.slots) {
+    return { direct: null, prelimPair: null, note: 'Sin archivo de copa cargado.' };
   }
 
-  const selectedClassIds = Array.from(document.querySelectorAll('#classSelectorBox input:checked')).map(cb => cb.value);
+  const top3Set = new Set(top3Liga.map(normName));
+  const isInTop3 = (name) => !name || name === 'BYE' || top3Set.has(normName(name));
 
-  if (selectedClassIds.length === 0) {
-    alert('Seleccione al menos una clase.');
-    return;
+  const round3 = cupData.slots["3"] || [];
+  if (round3.length === 0) {
+    return { direct: null, prelimPair: null, note: 'El archivo de copa no tiene ronda final ("3").' };
   }
 
-  let finalQualified = [];
-  const cupMap = [rawCupAData, rawCupBData];
+  // 1. Final (último partido de la ronda "3")
+  const finalMatch = round3[round3.length - 1];
+  if (finalMatch && finalMatch.w) {
+    const champion = finalMatch.w === 'p1' ? finalMatch.p1 : finalMatch.p2;
+    const runnerUp = finalMatch.w === 'p1' ? finalMatch.p2 : finalMatch.p1;
 
-  selectedClassIds.forEach((classId, idx) => {
-    const cls = rawLigaData.classes.find(c => c.id === classId);
-    if (!cls) return;
+    if (!isInTop3(champion)) {
+      return { direct: champion, prelimPair: null, note: `Clasificado/a como campeón/a de copa.` };
+    }
+    if (!isInTop3(runnerUp)) {
+      return { direct: runnerUp, prelimPair: null, note: `Campeón/a ya en Top 3 de liga. Pasa el/la subcampeón/a.` };
+    }
+  }
 
-    // 1. Filtrar tableros de esta clase
-    const classBoards = rawLigaData.boards.filter(b => b.classId === cls.id);
-    if (classBoards.length === 0) return;
-    
-    // 2. FORZAR Primera División (Level 0) o en su defecto el primer tablero registrado de la clase
-    const topDivisionBoard = classBoards.find(b => b.level === 0) || classBoards[0];
+  // 2. Semifinales (partidos anteriores a la final en la ronda "3")
+  const semiMatches = round3.slice(0, round3.length - 1);
+  const eligibleSemis = [];
 
-    // Recalcular la clasificación de la liga regular
-    const ranked = recalcBoard(topDivisionBoard);
-    
-    // Extraer los 3 primeros de la Liga
-    const top3Liga = ranked.slice(0, 3).map(r => r.name);
-    top3Liga.forEach(student => {
-      if (!finalQualified.includes(student)) finalQualified.push(student);
+  for (const m of semiMatches) {
+    if (!m || !m.w) continue;
+    const loser = m.w === 'p1' ? m.p2 : m.p1;
+    if (!isInTop3(loser) && !eligibleSemis.some(x => normName(x) === normName(loser))) {
+      eligibleSemis.push(loser);
+    }
+  }
+
+  if (eligibleSemis.length === 1) {
+    return {
+      direct: eligibleSemis[0],
+      prelimPair: null,
+      note: 'Finalistas y el otro semifinalista ya están en Top 3 de liga. Pasa directamente.'
+    };
+  }
+
+  if (eligibleSemis.length >= 2) {
+    return {
+      direct: null,
+      prelimPair: [eligibleSemis[0], eligibleSemis[1]],
+      note: 'Finalistas en Top 3 y ninguno de los dos semifinalistas está clasificado. Requiere preliminar.'
+    };
+  }
+
+  return { direct: null, prelimPair: null, note: 'No se encontró plaza disponible en copa.' };
+}
+
+function buildQualifiedTextarea() {
+  const list = [];
+  const seen = new Set();
+
+  computedSlots.forEach(slot => {
+    slot.top3Liga.forEach(name => {
+      const k = normName(name);
+      if (k && !seen.has(k)) { seen.add(k); list.push(name); }
     });
-
-    // 3. Procesar la plaza reservada para la Copa
-    const cupData = cupMap[idx];
-    if (cupData) {
-      const cupSlot = resolveCupSlot(cupData, top3Liga);
-      if (cupSlot && !finalQualified.includes(cupSlot)) {
-        finalQualified.push(cupSlot);
-      }
+    const cupWinner = slot.cupDirect || slot.prelimWinner;
+    if (cupWinner) {
+      const k = normName(cupWinner);
+      if (k && !seen.has(k)) { seen.add(k); list.push(cupWinner); }
     }
   });
 
-  document.getElementById('qualifiedStudentsInput').value = finalQualified.join('\n');
-};
-  
-function resolveCupSlot(cupData, top3Liga) {
-  if (!cupData || !cupData.slots) return null;
+  document.getElementById('qualifiedStudentsInput').value = list.join('\n');
+}
 
-  const slots = cupData.slots;
-  const round3 = slots["3"] || [];
+function selectPrelimWinner(slotIndex, winnerName) {
+  computedSlots[slotIndex].prelimWinner = winnerName;
+  renderReviewPanel();
+  buildQualifiedTextarea();
+}
 
-  if (round3.length === 0) return null;
+function renderReviewPanel() {
+  const panel = document.getElementById('reviewPanel');
+  const grid = document.getElementById('reviewGrid');
+  grid.innerHTML = '';
 
-  // 1. FINAL (Último partido de la ronda "3")
-  const finalMatch = round3[round3.length - 1];
-  if (finalMatch && finalMatch.w) {
-    const winner = finalMatch.w === 'p1' ? finalMatch.p1 : finalMatch.p2;
-    const runnerUp = finalMatch.w === 'p1' ? finalMatch.p2 : finalMatch.p1;
+  computedSlots.forEach((slot, idx) => {
+    const card = document.createElement('div');
+    card.className = 'review-card';
 
-    // Criterio 1: Campeón de Copa
-    if (winner && winner !== 'BYE' && !top3Liga.includes(winner)) return winner;
+    let itemsHtml = slot.top3Liga.map((name, i) => `
+      <li><span>${i + 1}º ${name}</span><span class="tag tag-liga">Liga</span></li>
+    `).join('');
 
-    // Criterio 2: Subcampeón de Copa
-    if (runnerUp && runnerUp !== 'BYE' && !top3Liga.includes(runnerUp)) return runnerUp;
-  }
-
-  // 2. SEMIFINALES (Primeros partidos de la ronda "3")
-  // En un cuadro de 4 eliminatorias finales, las semifinales son las anteriores a la final
-  const semiMatches = round3.slice(0, round3.length - 1);
-  for (const m of semiMatches) {
-    if (!m.w) continue;
-    const loser = m.w === 'p1' ? m.p2 : m.p1;
-    if (loser && loser !== 'BYE' && !top3Liga.includes(loser)) {
-      return loser; // Devuelve al primer semifinalista no clasificado (ej: Marcos Sebastián o Juan Thiago)
+    if (slot.cupDirect) {
+      itemsHtml += `<li><span>${slot.cupDirect}</span><span class="tag tag-copa">Copa</span></li>`;
+    } else if (slot.prelimPair && slot.prelimWinner) {
+      itemsHtml += `<li><span>${slot.prelimWinner}</span><span class="tag tag-prelim">Preliminar ✓</span></li>`;
     }
-  }
 
-  // 3. CUARTOS DE FINAL (Rondas "2" y "4")
-  const quarterMatches = [...(slots["2"] || []), ...(slots["4"] || [])];
-  for (const m of quarterMatches) {
-    if (!m.w) continue;
-    const loser = m.w === 'p1' ? m.p2 : m.p1;
-    if (loser && loser !== 'BYE' && !top3Liga.includes(loser)) {
-      return loser;
+    let prelimHtml = '';
+    if (slot.prelimPair) {
+      const [p1, p2] = slot.prelimPair;
+      prelimHtml = `
+        <div class="prelim-box">
+          <p><strong>Ronda preliminar necesaria:</strong> elige al ganador/a entre ambos semifinalistas:</p>
+          <div class="prelim-choices">
+            <button type="button" class="prelim-btn ${slot.prelimWinner === p1 ? 'selected' : ''}" onclick="selectPrelimWinner(${idx}, '${p1.replace(/'/g, "\\'")}')">${p1}</button>
+            <button type="button" class="prelim-btn ${slot.prelimWinner === p2 ? 'selected' : ''}" onclick="selectPrelimWinner(${idx}, '${p2.replace(/'/g, "\\'")}')">${p2}</button>
+          </div>
+        </div>
+      `;
     }
-  }
 
-  return null;
+    card.innerHTML = `
+      <h4>${slot.label}</h4>
+      <ul class="qual-list">${itemsHtml || '<li><span>Sin clasificados</span></li>'}</ul>
+      <div style="font-size:11px; color:var(--muted); margin-top:6px;">${slot.note}</div>
+      ${prelimHtml}
+    `;
+    grid.appendChild(card);
+  });
+
+  panel.style.display = 'block';
 }
 
 document.getElementById('btnCompute').onclick = () => {
-  if (!rawLigaData || !rawLigaData.classes) {
-    alert('No hay datos de liga cargados.');
+  const configs = [
+    { key: 'A', liga: rawLigaAData, classId: document.getElementById('classSelectA').value, cup: rawCupAData },
+    { key: 'B', liga: rawLigaBData, classId: document.getElementById('classSelectB').value, cup: rawCupBData }
+  ].filter(c => c.liga && c.classId);
+
+  if (configs.length === 0) {
+    alert('Carga al menos un archivo de liga y selecciona su clase.');
     return;
   }
 
-  const selectedClassIds = Array.from(document.querySelectorAll('#classSelectorBox input:checked')).map(cb => cb.value);
-
-  if (selectedClassIds.length === 0) {
-    alert('Seleccione al menos una clase.');
-    return;
-  }
-
-  let finalQualified = [];
-  const cupMap = [rawCupAData, rawCupBData];
-
-  selectedClassIds.forEach((classId, idx) => {
-    const cls = rawLigaData.classes.find(c => c.id === classId);
-    if (!cls) return;
-
-    const classBoards = rawLigaData.boards.filter(b => b.classId === cls.id);
-    if (classBoards.length === 0) return;
-    
-    // Seleccionar Primera División (level === 0)
-    const topDivisionBoard = classBoards.find(b => b.level === 0) || classBoards[0];
-
-    const ranked = recalcBoard(topDivisionBoard);
-    
-    // Extraer los 3 primeros de la liga
+  computedSlots = configs.map(cfg => {
+    const cls = cfg.liga.classes.find(c => c.id === cfg.classId);
+    const board = getShrekFionaBoard(cfg.liga, cfg.classId);
+    const ranked = board ? recalcBoard(board) : [];
     const top3Liga = ranked.slice(0, 3).map(r => r.name);
-    top3Liga.forEach(student => {
-      if (!finalQualified.includes(student)) finalQualified.push(student);
-    });
+    const cupRes = resolveCupQualification(cfg.cup, top3Liga);
 
-    // Evaluar el archivo de Copa cargado
-    const cupData = cupMap[idx];
-    if (cupData) {
-      const cupSlot = resolveCupSlot(cupData, top3Liga);
-      if (cupSlot && !finalQualified.includes(cupSlot)) {
-        finalQualified.push(cupSlot);
-      }
-    }
+    return {
+      key: cfg.key,
+      label: `Clase ${cfg.key}: ${cls?.name || cfg.classId}`,
+      top3Liga,
+      cupDirect: cupRes.direct,
+      prelimPair: cupRes.prelimPair,
+      prelimWinner: null,
+      note: cupRes.note
+    };
   });
 
-  document.getElementById('qualifiedStudentsInput').value = finalQualified.join('\n');
+  renderReviewPanel();
+  buildQualifiedTextarea();
 };
-  
-  document.getElementById('btnStartTournament').onclick = () => {
+
+document.getElementById('btnAcceptTournament').onclick = () => {
+  const pendingPrelim = computedSlots.find(s => s.prelimPair && !s.prelimWinner);
+  if (pendingPrelim) {
+    alert(`Debes elegir al ganador/a de la ronda preliminar en ${pendingPrelim.label} antes de crear la competición.`);
+    return;
+  }
+
   const rawText = document.getElementById('qualifiedStudentsInput').value;
   const list = rawText.split('\n').map(s => s.trim()).filter(Boolean);
 
@@ -651,7 +832,7 @@ document.getElementById('btnCompute').onclick = () => {
     return;
   }
 
-  if (confirm('¿Deseas iniciar la Champions League con estos participantes?')) {
+  if (confirm(`¿Crear la Champions League con estos ${list.length} participantes?`)) {
     pushToHistory();
     championsData.students = list;
     championsData.matches = generateRoundRobin(list);
@@ -659,26 +840,39 @@ document.getElementById('btnCompute').onclick = () => {
     championsData.playoffsGenerated = false;
     markUnsaved();
     saveChampions();
+
+    // Oculta el panel de configuración y revisión una vez aceptado
+    document.getElementById('reviewPanel').style.display = 'none';
+    toggleSetupPanel(false);
     renderAll();
   }
 };
 
 function generateRoundRobin(names) {
-  let list = [...names]; if (list.length % 2 !== 0) list.push("DESCANSA");
-  const numPlayers = list.length; const numRounds = numPlayers - 1; const matchesPerRound = numPlayers / 2;
+  let list = [...names];
+  if (list.length % 2 !== 0) list.push('DESCANSA');
+  const numPlayers = list.length;
+  const numRounds = numPlayers - 1;
+  const matchesPerRound = numPlayers / 2;
   let rounds = [];
+
   for (let round = 0; round < numRounds; round++) {
     let roundMatches = [];
     for (let match = 0; match < matchesPerRound; match++) {
-      const home = list[match]; const away = list[numPlayers - 1 - match];
-      if (home !== "DESCANSA" && away !== "DESCANSA") {
+      const home = list[match];
+      const away = list[numPlayers - 1 - match];
+      if (home !== 'DESCANSA' && away !== 'DESCANSA') {
         roundMatches.push({ id: uid(), round: round + 1, type: 'league', a: home, b: away, result: null });
       }
     }
-    list.splice(1, 0, list.pop()); if(roundMatches.length > 0) rounds.push(roundMatches);
+    list.splice(1, 0, list.pop());
+    if (roundMatches.length > 0) rounds.push(roundMatches);
   }
+
   let finalMatches = [];
-  rounds.forEach((roundArr, index) => { roundArr.forEach(m => { m.round = index + 1; finalMatches.push(m); }); });
+  rounds.forEach((roundArr, index) => {
+    roundArr.forEach(m => { m.round = index + 1; finalMatches.push(m); });
+  });
   return finalMatches;
 }
 
@@ -714,7 +908,7 @@ function checkAndGeneratePlayoffs() {
       const p = m.result.split('-');
       return parseInt(p[0], 10) > parseInt(p[1], 10) ? m.a : m.b;
     };
-    const finalMatch = {
+    championsData.matches.push({
       id: uid(),
       round: 'FINAL',
       type: 'playoff',
@@ -722,8 +916,7 @@ function checkAndGeneratePlayoffs() {
       a: getWinner(semiMatches[0]),
       b: getWinner(semiMatches[1]),
       result: null
-    };
-    championsData.matches.push(finalMatch);
+    });
     saveChampions();
   }
 }
@@ -734,7 +927,7 @@ function recalcChampions() {
 
   championsData.matches.filter(m => m.type === 'league').forEach(m => {
     if (m.result) {
-      const A = map[m.a], B = map[m.b]; if(!A || !B) return;
+      const A = map[m.a], B = map[m.b]; if (!A || !B) return;
       const parts = m.result.split('-');
       const gA = parseInt(parts[0], 10);
       const gB = parseInt(parts[1], 10);
@@ -743,8 +936,8 @@ function recalcChampions() {
       B.gf += gB; B.gc += gA;
       A.pts += gA; B.pts += gB;
 
-      if(gA > gB) { A.v++; B.d++; }
-      else if(gB > gA) { B.v++; A.d++; }
+      if (gA > gB) { A.v++; B.d++; }
+      else if (gB > gA) { B.v++; A.d++; }
       else { A.e++; B.e++; }
     }
   });
@@ -753,7 +946,8 @@ function recalcChampions() {
 }
 
 function renderStandings() {
-  const tbody = document.getElementById('standingsBody'); tbody.innerHTML = '';
+  const tbody = document.getElementById('standingsBody');
+  tbody.innerHTML = '';
   const ranked = recalcChampions();
 
   ranked.forEach((r, i) => {
@@ -761,7 +955,7 @@ function renderStandings() {
     if (i < 4) tr.style.background = 'rgba(59, 130, 246, 0.1)';
     if (i === 0) tr.style.color = 'var(--gold)';
     tr.innerHTML = `
-      <td style="font-weight:bold;">${i+1}</td>
+      <td style="font-weight:bold;">${i + 1}</td>
       <td style="text-align:left;"><strong>${r.name}</strong> ${i < 4 ? '⭐' : ''}</td>
       <td><span style="font-size:14px; font-weight:bold; color:var(--gold)">${r.pts}</span></td>
       <td style="color:var(--ok);">${r.v}</td>
@@ -775,11 +969,12 @@ function renderStandings() {
 }
 
 function renderPendingMatches() {
-  const box = document.getElementById('matchesList'); box.innerHTML = '';
+  const box = document.getElementById('matchesList');
+  box.innerHTML = '';
   const leagueMatches = championsData.matches.filter(m => m.type === 'league');
 
   if (!leagueMatches.length) {
-    box.innerHTML = '<div class="muted-box">Calcula e inicia la Champions para ver el calendario.</div>';
+    box.innerHTML = '<div class="muted-box">Configura e inicia la Champions para ver el calendario.</div>';
     return;
   }
 
@@ -794,7 +989,8 @@ function renderPendingMatches() {
       box.appendChild(title);
     }
 
-    const div = document.createElement('div'); div.className = 'item';
+    const div = document.createElement('div');
+    div.className = 'item';
     if (m.result) div.style.opacity = '0.5';
 
     div.innerHTML = `
@@ -856,12 +1052,12 @@ function renderPlayoffsBracket() {
 function updateGoalUI() {
   const elA = document.getElementById('valA');
   const elB = document.getElementById('valB');
-  if(elA) elA.textContent = currentGoalsA;
-  if(elB) elB.textContent = currentGoalsB;
+  if (elA) elA.textContent = currentGoalsA;
+  if (elB) elB.textContent = currentGoalsB;
 }
 
 function changeGoal(team, amount) {
-  if(team === 'A') currentGoalsA = Math.max(0, Math.min(9, currentGoalsA + amount));
+  if (team === 'A') currentGoalsA = Math.max(0, Math.min(9, currentGoalsA + amount));
   else currentGoalsB = Math.max(0, Math.min(9, currentGoalsB + amount));
   updateGoalUI();
 }
@@ -885,21 +1081,20 @@ function renderCurrentMatch() {
         <div style="font-size:24px; font-weight:800; color:#fff;">${winner}</div>
         <div class="runner-title">🥈 SUBCAMPEÓN 🥈</div>
         <div style="font-size:18px; font-weight:700; color:var(--silver);">${runnerUp}</div>
-        
         <div class="video-container">
-          <iframe 
-  src="https://www.youtube.com/embed/M1PeoghJUMI?autoplay=1" 
-  title="Every UCL Champion and Trophy Lift This Century" 
-  allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture" 
-  allowfullscreen>
-</iframe>
+          <iframe
+            src="https://www.youtube.com/embed/M1PeoghJUMI?autoplay=1"
+            title="Every UCL Champion and Trophy Lift This Century"
+            allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
+            allowfullscreen>
+          </iframe>
         </div>
       </div>
       <button id="btnUndoAction" class="btn undo" disabled>↩️ Deshacer Último Resultado</button>
     `;
 
     document.getElementById('btnUndoAction').onclick = () => {
-      if(championsHistory.length === 0) return;
+      if (championsHistory.length === 0) return;
       championsData = JSON.parse(championsHistory.pop());
       markUnsaved(); saveChampions(); renderAll();
     };
@@ -911,7 +1106,7 @@ function renderCurrentMatch() {
   let match = championsData.matches.find(m => m.id === championsData.currentMatchId && !m.result) || championsData.matches.find(m => !m.result);
 
   if (!match) {
-    box.innerHTML = `<div class="muted-box">Esperando generación de Playoffs o torneo completado.</div>`;
+    box.innerHTML = `<div class="muted-box">No hay partido activo. Configura la competición o carga un JSON.</div>`;
     return;
   }
 
@@ -953,7 +1148,7 @@ function renderCurrentMatch() {
     pushToHistory();
     match.result = `${currentGoalsA}-${currentGoalsB}`;
     championsData.currentMatchId = null;
-    
+
     playMatchSound(currentGoalsA !== currentGoalsB);
 
     currentGoalsA = 0; currentGoalsB = 0;
@@ -963,7 +1158,7 @@ function renderCurrentMatch() {
   };
 
   document.getElementById('btnUndoAction').onclick = () => {
-    if(championsHistory.length === 0) return;
+    if (championsHistory.length === 0) return;
     championsData = JSON.parse(championsHistory.pop());
     markUnsaved(); saveChampions(); renderAll();
   };
@@ -973,7 +1168,10 @@ function renderCurrentMatch() {
 
 document.getElementById('exportBtn').onclick = () => {
   const blob = new Blob([JSON.stringify(championsData, null, 2)], { type: 'application/json' });
-  const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = getDriveFilename(); a.click();
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = getDriveFilename();
+  a.click();
   markSaved();
 };
 
@@ -987,12 +1185,15 @@ document.getElementById('importChampionsFile').addEventListener('change', async 
   const file = e.target.files[0]; if (!file) return;
   try {
     championsData = JSON.parse(await file.text());
-    markSaved(); saveChampions(); renderAll(); alert('Champions cargada con éxito.');
-  } catch(err) { alert('Archivo JSON no válido.'); }
+    markSaved(); saveChampions();
+    toggleSetupPanel(championsData.matches.length === 0);
+    renderAll();
+    alert('Champions cargada con éxito.');
+  } catch (err) {
+    alert('Archivo JSON no válido.');
+  }
   e.target.value = '';
 });
-
-document.getElementById('reloadLigaBtn').onclick = fetchLigaData;
 
 initApp();
 </script>
