@@ -47,7 +47,6 @@
 
     .section-title { font-size: 12px; font-weight: 800; margin: 4px 0 8px; color: var(--gold); text-transform: uppercase; letter-spacing: 0.5px; }
 
-    /* Dos líneas independientes para Clase A y Clase B */
     .slot-row {
       display: grid;
       grid-template-columns: 90px 1fr 1fr 1fr;
@@ -71,8 +70,8 @@
       align-self: center;
     }
     .file-status { color: var(--ok); font-weight: 700; font-size: 11px; margin-left: 6px; display: none; }
+    .file-status.warn { color: var(--warn); }
 
-    /* Panel de confirmación y preliminares */
     .review-panel {
       background: #0b1329;
       border: 2px solid var(--gold);
@@ -204,7 +203,6 @@
     </div>
   </div>
 
-  <!-- Panel de configuración manual (2 líneas: Liga + Clase + Copa) -->
   <div id="setupPanel" class="panel">
     <div class="section-title">Configuración de Clasificados (Carga Manual)</div>
 
@@ -250,7 +248,6 @@
       <button class="btn gold" id="btnCompute">⚡ Calcular Clasificados</button>
     </div>
 
-    <!-- Panel inferior desplegable: revisión de clasificados y resolución de preliminares -->
     <div id="reviewPanel" class="review-panel">
       <div class="section-title" style="margin-top:0;">Revisión de Clasificados y Preliminares</div>
       <div id="reviewGrid" class="review-grid"></div>
@@ -286,7 +283,6 @@
     </div>
 
     <div style="display:flex; flex-direction:column; gap:14px;">
-
       <div class="panel">
         <div class="section-title">Cuadro de Fase Final (Playoffs)</div>
         <div id="playoffsBox" class="playoffs-bracket">
@@ -317,9 +313,7 @@ let rawLigaBData = null;
 let rawCupAData = null;
 let rawCupBData = null;
 
-// Estado temporal del cálculo de clasificación / preliminares
-let computedSlots = []; // [{ key:'A'|'B', label, top3Liga:[], cupDirect:null, prelimPair:null, prelimWinner:null, note:'' }]
-
+let computedSlots = [];
 let isUnsaved = false;
 let championsHistory = [];
 let currentGoalsA = 0;
@@ -366,6 +360,14 @@ function toggleSetupPanel(forceState) {
   } else {
     panel.style.display = panel.style.display === 'none' ? 'block' : 'none';
   }
+}
+
+function setFileStatus(elId, text, isWarn = false) {
+  const el = document.getElementById(elId);
+  if (!el) return;
+  el.textContent = text;
+  el.classList.toggle('warn', isWarn);
+  el.style.display = 'inline';
 }
 
 function pushToHistory() {
@@ -534,7 +536,6 @@ async function initApp() {
     }
   }
 
-  // Si ya hay un torneo iniciado, ocultamos el panel de configuración para limpiar la pantalla
   toggleSetupPanel(championsData.matches.length === 0);
   renderAll();
 }
@@ -561,12 +562,32 @@ function populateClassSelect(selectId, ligaData) {
   });
 }
 
-// Carga manual Liga A y Liga B
+function handleCupUpload(inputEl, statusId, setter) {
+  inputEl.addEventListener('change', async (e) => {
+    const file = e.target.files[0];
+    if (!file) return;
+    try {
+      const parsed = JSON.parse(await file.text());
+      setter(parsed);
+      if (parsed && parsed.slots) {
+        setFileStatus(statusId, '✓ Cargada', false);
+      } else if (parsed && Array.isArray(parsed.boards) && Array.isArray(parsed.classes)) {
+        setFileStatus(statusId, '⚠️ Parece Liga (sin slots)', true);
+      } else {
+        setFileStatus(statusId, '⚠️ Sin slots', true);
+      }
+    } catch (err) {
+      alert('JSON de Copa no válido.');
+      document.getElementById(statusId).style.display = 'none';
+    }
+  });
+}
+
 document.getElementById('ligaAFile').addEventListener('change', async (e) => {
   const file = e.target.files[0]; if (!file) return;
   try {
     rawLigaAData = JSON.parse(await file.text());
-    document.getElementById('statusLigaA').style.display = 'inline';
+    setFileStatus('statusLigaA', '✓ Cargada', false);
     populateClassSelect('classSelectA', rawLigaAData);
   } catch (err) {
     alert('JSON de Liga A no válido.');
@@ -578,7 +599,7 @@ document.getElementById('ligaBFile').addEventListener('change', async (e) => {
   const file = e.target.files[0]; if (!file) return;
   try {
     rawLigaBData = JSON.parse(await file.text());
-    document.getElementById('statusLigaB').style.display = 'inline';
+    setFileStatus('statusLigaB', '✓ Cargada', false);
     populateClassSelect('classSelectB', rawLigaBData);
   } catch (err) {
     alert('JSON de Liga B no válido.');
@@ -586,28 +607,8 @@ document.getElementById('ligaBFile').addEventListener('change', async (e) => {
   }
 });
 
-// Carga manual Copa A y Copa B
-document.getElementById('cupAFile').addEventListener('change', async (e) => {
-  const file = e.target.files[0]; if (!file) return;
-  try {
-    rawCupAData = JSON.parse(await file.text());
-    document.getElementById('statusCupA').style.display = 'inline';
-  } catch (err) {
-    alert('JSON de Copa A no válido.');
-    document.getElementById('statusCupA').style.display = 'none';
-  }
-});
-
-document.getElementById('cupBFile').addEventListener('change', async (e) => {
-  const file = e.target.files[0]; if (!file) return;
-  try {
-    rawCupBData = JSON.parse(await file.text());
-    document.getElementById('statusCupB').style.display = 'inline';
-  } catch (err) {
-    alert('JSON de Copa B no válido.');
-    document.getElementById('statusCupB').style.display = 'none';
-  }
-});
+handleCupUpload(document.getElementById('cupAFile'), 'statusCupA', d => rawCupAData = d);
+handleCupUpload(document.getElementById('cupBFile'), 'statusCupB', d => rawCupBData = d);
 
 function recalcBoard(board) {
   if (!board || !board.students) return [];
@@ -648,50 +649,86 @@ function getShrekFionaBoard(ligaData, classId) {
   const classBoards = (ligaData?.boards || []).filter(b => b.classId === classId);
   if (!classBoards.length) return null;
 
-  // Prioriza explícitamente "Shrek & Fiona" si viene en el nombre/división
   const byName = classBoards.find(b => normName(b.name || b.division || b.title || '').includes('shrek'));
   if (byName) return byName;
 
-  // Si no, primera división (level === 0) o primer tablero
   return classBoards.find(b => b.level === 0) || classBoards[0];
 }
 
+function extractMatchOutcome(m) {
+  if (!m) return null;
+  const p1 = m.p1 ?? m.a ?? m.player1 ?? m.home;
+  const p2 = m.p2 ?? m.b ?? m.player2 ?? m.away;
+  if (!p1 || !p2) return null;
+
+  let winner = null;
+  let loser = null;
+
+  if (m.w === 'p1' || m.winner === p1) {
+    winner = p1; loser = p2;
+  } else if (m.w === 'p2' || m.winner === p2) {
+    winner = p2; loser = p1;
+  } else if (typeof m.w === 'string' && normName(m.w) === normName(p1)) {
+    winner = p1; loser = p2;
+  } else if (typeof m.w === 'string' && normName(m.w) === normName(p2)) {
+    winner = p2; loser = p1;
+  } else if (typeof m.result === 'string' && m.result.includes('-')) {
+    const [g1, g2] = m.result.split('-').map(n => parseInt(n, 10));
+    if (!isNaN(g1) && !isNaN(g2) && g1 !== g2) {
+      winner = g1 > g2 ? p1 : p2;
+      loser = g1 > g2 ? p2 : p1;
+    }
+  }
+
+  if (!winner || !loser) return null;
+  return { p1, p2, winner, loser };
+}
+
 function resolveCupQualification(cupData, top3Liga) {
-  if (!cupData || !cupData.slots) {
+  if (!cupData) {
     return { direct: null, prelimPair: null, note: 'Sin archivo de copa cargado.' };
+  }
+  if (!cupData.slots || typeof cupData.slots !== 'object') {
+    return { direct: null, prelimPair: null, note: 'El archivo cargado no tiene estructura de Copa (falta "slots").' };
   }
 
   const top3Set = new Set(top3Liga.map(normName));
-  const isInTop3 = (name) => !name || name === 'BYE' || top3Set.has(normName(name));
+  const isInTop3 = (name) => !name || name === 'BYE' || normName(name) === 'bye' || top3Set.has(normName(name));
 
-  const round3 = cupData.slots["3"] || [];
-  if (round3.length === 0) {
-    return { direct: null, prelimPair: null, note: 'El archivo de copa no tiene ronda final ("3").' };
+  // Busca la ronda final: prioriza "3" si existe, si no la clave numérica más alta
+  const slotKeys = Object.keys(cupData.slots);
+  const finalKey = cupData.slots['3']
+    ? '3'
+    : slotKeys.sort((a, b) => Number(b) - Number(a))[0];
+
+  const finalRound = finalKey ? (cupData.slots[finalKey] || []) : [];
+  if (!finalRound.length) {
+    return { direct: null, prelimPair: null, note: 'El cuadro de copa no tiene partidos en la ronda final.' };
   }
 
-  // 1. Final (último partido de la ronda "3")
-  const finalMatch = round3[round3.length - 1];
-  if (finalMatch && finalMatch.w) {
-    const champion = finalMatch.w === 'p1' ? finalMatch.p1 : finalMatch.p2;
-    const runnerUp = finalMatch.w === 'p1' ? finalMatch.p2 : finalMatch.p1;
-
-    if (!isInTop3(champion)) {
-      return { direct: champion, prelimPair: null, note: `Clasificado/a como campeón/a de copa.` };
+  const finalOutcome = extractMatchOutcome(finalRound[finalRound.length - 1]);
+  if (finalOutcome) {
+    if (!isInTop3(finalOutcome.winner)) {
+      return { direct: finalOutcome.winner, prelimPair: null, note: 'Clasificado/a como campeón/a de copa.' };
     }
-    if (!isInTop3(runnerUp)) {
-      return { direct: runnerUp, prelimPair: null, note: `Campeón/a ya en Top 3 de liga. Pasa el/la subcampeón/a.` };
+    if (!isInTop3(finalOutcome.loser)) {
+      return { direct: finalOutcome.loser, prelimPair: null, note: 'Campeón/a ya en Top 3 de liga. Pasa el/la subcampeón/a.' };
     }
   }
 
-  // 2. Semifinales (partidos anteriores a la final en la ronda "3")
-  const semiMatches = round3.slice(0, round3.length - 1);
+  // Semifinales: partidos previos a la final en esa ronda, o la ronda inmediatamente anterior si finalRound solo tiene 1 partido
+  let semiMatches = finalRound.slice(0, -1);
+  if (semiMatches.length === 0) {
+    const prevKey = String(Number(finalKey) - 1);
+    if (cupData.slots[prevKey]) semiMatches = cupData.slots[prevKey];
+  }
+
   const eligibleSemis = [];
-
   for (const m of semiMatches) {
-    if (!m || !m.w) continue;
-    const loser = m.w === 'p1' ? m.p2 : m.p1;
-    if (!isInTop3(loser) && !eligibleSemis.some(x => normName(x) === normName(loser))) {
-      eligibleSemis.push(loser);
+    const out = extractMatchOutcome(m);
+    if (!out) continue;
+    if (!isInTop3(out.loser) && !eligibleSemis.some(x => normName(x) === normName(out.loser))) {
+      eligibleSemis.push(out.loser);
     }
   }
 
@@ -707,11 +744,17 @@ function resolveCupQualification(cupData, top3Liga) {
     return {
       direct: null,
       prelimPair: [eligibleSemis[0], eligibleSemis[1]],
-      note: 'Finalistas en Top 3 y ninguno de los dos semifinalistas está clasificado. Requiere preliminar.'
+      note: 'Finalistas en Top 3 y ninguno de los semifinalistas está clasificado. Requiere preliminar.'
     };
   }
 
-  return { direct: null, prelimPair: null, note: 'No se encontró plaza disponible en copa.' };
+  return {
+    direct: null,
+    prelimPair: null,
+    note: finalOutcome
+      ? 'No hay semifinalistas libres fuera del Top 3 en esta copa.'
+      : 'La final de copa no tiene ganador/resultado registrado.'
+  };
 }
 
 function buildQualifiedTextarea() {
@@ -765,8 +808,8 @@ function renderReviewPanel() {
         <div class="prelim-box">
           <p><strong>Ronda preliminar necesaria:</strong> elige al ganador/a entre ambos semifinalistas:</p>
           <div class="prelim-choices">
-            <button type="button" class="prelim-btn ${slot.prelimWinner === p1 ? 'selected' : ''}" onclick="selectPrelimWinner(${idx}, '${p1.replace(/'/g, "\\'")}')">${p1}</button>
-            <button type="button" class="prelim-btn ${slot.prelimWinner === p2 ? 'selected' : ''}" onclick="selectPrelimWinner(${idx}, '${p2.replace(/'/g, "\\'")}')">${p2}</button>
+            <button type="button" class="prelim-btn ${slot.prelimWinner === p1 ? 'selected' : ''}" onclick="selectPrelimWinner(${idx}, '${String(p1).replace(/'/g, "\\'")}')">${p1}</button>
+            <button type="button" class="prelim-btn ${slot.prelimWinner === p2 ? 'selected' : ''}" onclick="selectPrelimWinner(${idx}, '${String(p2).replace(/'/g, "\\'")}')">${p2}</button>
           </div>
         </div>
       `;
@@ -841,7 +884,6 @@ document.getElementById('btnAcceptTournament').onclick = () => {
     markUnsaved();
     saveChampions();
 
-    // Oculta el panel de configuración y revisión una vez aceptado
     document.getElementById('reviewPanel').style.display = 'none';
     toggleSetupPanel(false);
     renderAll();
