@@ -16,7 +16,7 @@
     header h1 { margin: 0; font-size: 24px; letter-spacing: 2px; text-transform: uppercase; color: var(--gold); }
     header p { margin: 4px 0 0; opacity: 0.9; font-size: 14px; }
 
-    .wrap { padding: 16px; max-width: 1400px; margin: 0 auto; }
+    .wrap { padding: 16px; max-width: 1440px; margin: 0 auto; }
 
     .status-bar {
       margin-bottom: 12px; padding: 10px 14px; background: var(--card); border: 1px solid var(--line);
@@ -33,8 +33,9 @@
     input, select, textarea { width: 100%; padding: 8px 10px; border: 1px solid var(--line); border-radius: 8px; background: #0f172a; color: #fff; font-size: 13px; }
     textarea { font-family: monospace; }
 
-    button { border: 0; border-radius: 8px; padding: 8px 12px; font-weight: 700; cursor: pointer; transition: opacity 0.2s; }
-    button:hover { opacity: 0.9; }
+    button { border: 0; border-radius: 8px; padding: 8px 12px; font-weight: 700; cursor: pointer; transition: opacity 0.2s, transform 0.12s; }
+    button:hover { opacity: 0.92; }
+    button:active { transform: scale(0.99); }
     .btn { background: var(--pri); color: #fff; }
     .btn.secondary { background: #334155; color: #f1f5f9; }
     .btn.ok { background: var(--ok); color: #fff; }
@@ -133,33 +134,144 @@
       border-color: var(--ok);
     }
 
-    .main-grid { display: grid; grid-template-columns: 380px 1fr; gap: 14px; }
+    /* Layout principal: izquierda (Clasificación + Calendario), derecha (Playoffs + Partido + Extras) */
+    .main-grid {
+      display: grid;
+      grid-template-columns: minmax(360px, 430px) 1fr;
+      gap: 14px;
+      align-items: start;
+    }
+    .left-col { display: flex; flex-direction: column; gap: 14px; }
+    .right-col { display: flex; flex-direction: column; gap: 14px; }
 
-    table { width: 100%; border-collapse: collapse; margin-top: 8px; }
-    th, td { padding: 6px 4px; border-bottom: 1px solid var(--line); text-align: center; font-size: 12px; }
+    .standings-scroll {
+      max-height: 460px;
+      overflow-y: auto;
+      border-radius: 8px;
+      border: 1px solid rgba(51, 65, 85, 0.6);
+    }
+    table { width: 100%; border-collapse: collapse; margin-top: 0; }
+    th, td { padding: 7px 5px; border-bottom: 1px solid var(--line); text-align: center; font-size: 12px; }
     th:nth-child(2), td:nth-child(2) { text-align: left; }
-    th { font-size: 10px; color: var(--muted); text-transform: uppercase; }
+    th { font-size: 10px; color: var(--muted); text-transform: uppercase; position: sticky; top: 0; background: var(--card); z-index: 1; }
 
     .match-goals { display: flex; flex-direction: column; gap: 10px; padding: 4px; margin-top: 10px; }
     .goal-row { display: grid; grid-template-columns: 1fr auto; gap: 12px; align-items: center; background: #0f172a; padding: 10px 14px; border: 1px solid var(--line); border-radius: 12px; }
-    .goal-row span { font-weight: 600; text-overflow: ellipsis; overflow: hidden; white-space: nowrap; font-size: 14px; }
+    .goal-row span { font-weight: 600; text-overflow: ellipsis; overflow: hidden; white-space: nowrap; font-size: clamp(14px, 1.4vw, 18px); }
     .counter-box { display: inline-flex; align-items: center; gap: 8px; }
-    .btn-counter { background: #1e293b; border: 1px solid var(--line); border-radius: 8px; width: 34px; height: 34px; font-size: 16px; font-weight: bold; color:#fff; cursor: pointer; display: flex; align-items: center; justify-content: center; }
+    .btn-counter { background: #1e293b; border: 1px solid var(--line); border-radius: 8px; width: 36px; height: 36px; font-size: 18px; font-weight: bold; color:#fff; cursor: pointer; display: flex; align-items: center; justify-content: center; }
     .btn-counter:hover { background: #334155; }
-    .counter-value { font-size: 18px; font-weight: 800; min-width: 20px; text-align: center; color: var(--gold); }
+    .counter-value { font-size: 20px; font-weight: 800; min-width: 24px; text-align: center; color: var(--gold); }
 
-    .muted-box { background: #0f172a; border: 1px dashed var(--line); padding: 12px; border-radius: 10px; text-align: center; font-size: 13px; color: var(--muted); }
+    .muted-box { background: #0f172a; border: 1px dashed var(--line); padding: 14px; border-radius: 10px; text-align: center; font-size: 13px; color: var(--muted); }
 
-    .list { display: flex; flex-direction: column; gap: 6px; max-height: 40vh; overflow-y: auto; }
-    .item { display: flex; gap: 8px; align-items: center; justify-content: space-between; border: 1px solid var(--line); border-radius: 8px; padding: 6px 10px; background: #0f172a; cursor: pointer; }
+    .list { display: flex; flex-direction: column; gap: 6px; max-height: 520px; overflow-y: auto; padding-right: 2px; }
+    .item { display: flex; gap: 8px; align-items: center; justify-content: space-between; border: 1px solid var(--line); border-radius: 8px; padding: 7px 10px; background: #0f172a; cursor: pointer; font-size: 12px; }
     .item:hover { border-color: var(--pri); }
-    .pill { font-size: 10px; padding: 3px 6px; border-radius: 99px; background: #1e3a8a; color: #93c5fd; }
+    .item.active { border-color: var(--ok); background: #0f291e; }
+    .pill { font-size: 10px; padding: 3px 7px; border-radius: 99px; background: #1e3a8a; color: #93c5fd; white-space: nowrap; }
+    .pill-edit { font-size: 10px; padding: 3px 7px; border-radius: 99px; background: rgba(34, 197, 94, 0.16); color: #86efac; border: 1px solid rgba(34, 197, 94, 0.35); white-space: nowrap; }
 
-    .playoffs-bracket { display: flex; flex-direction: column; gap: 10px; background: #0b1329; border: 1px solid var(--gold); border-radius: 12px; padding: 12px; margin-bottom: 14px; }
-    .bracket-match { background: #1e293b; border: 1px solid var(--line); border-radius: 8px; padding: 8px 12px; display: flex; justify-content: space-between; align-items: center; cursor: pointer; }
-    .bracket-match:hover { border-color: var(--gold); }
-    .bracket-match.active { border-color: var(--ok); background: #0f291e; }
-    .bracket-title { font-size: 11px; font-weight: bold; color: var(--gold); text-transform: uppercase; margin-bottom: 4px; }
+    /* Cuadro de Playoffs estilo Bracket */
+    .playoffs-bracket {
+      background: radial-gradient(circle at top, #172554, #0b1329 70%);
+      border: 1px solid var(--gold);
+      border-radius: 14px;
+      padding: 16px;
+    }
+    .bracket-stage {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 16px;
+      align-items: center;
+    }
+    .bracket-stage.has-final {
+      grid-template-columns: minmax(180px, 0.82fr) minmax(240px, 1.26fr) minmax(180px, 0.82fr);
+      gap: 14px;
+    }
+    .bracket-card {
+      background: rgba(30, 41, 59, 0.94);
+      border: 2px solid var(--line);
+      border-radius: 14px;
+      padding: 16px 18px;
+      cursor: pointer;
+      transition: transform 0.15s, border-color 0.15s, box-shadow 0.15s;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 10px;
+      min-height: 150px;
+    }
+    .bracket-card:hover { border-color: var(--gold); transform: translateY(-2px); }
+    .bracket-card.active { border-color: var(--ok); box-shadow: 0 0 0 2px rgba(34, 197, 94, 0.25); }
+    .bracket-card.compact {
+      padding: 11px 12px;
+      min-height: 112px;
+      opacity: 0.92;
+    }
+    .bracket-card.final-card {
+      background: linear-gradient(160deg, #2e1065, #1e1b4b 55%, #0f172a);
+      border: 2px solid var(--gold);
+      box-shadow: 0 10px 28px rgba(251, 191, 36, 0.18);
+      min-height: 195px;
+      padding: 20px;
+    }
+    .bracket-label {
+      font-size: clamp(10px, 0.9vw, 12px);
+      font-weight: 800;
+      color: var(--gold);
+      text-transform: uppercase;
+      letter-spacing: 0.8px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 6px;
+    }
+    .bracket-team {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      padding: 6px 10px;
+      border-radius: 8px;
+      background: rgba(15, 23, 42, 0.72);
+      border: 1px solid rgba(148, 163, 184, 0.18);
+    }
+    .bracket-team-name {
+      font-weight: 800;
+      font-size: clamp(14px, 1.8vw, 23px);
+      line-height: 1.15;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+    .bracket-card.compact .bracket-team-name { font-size: clamp(12px, 1.25vw, 16px); }
+    .bracket-card.final-card .bracket-team-name { font-size: clamp(18px, 2.3vw, 30px); }
+    .bracket-score {
+      font-weight: 900;
+      font-size: clamp(16px, 2vw, 26px);
+      color: var(--gold);
+      min-width: 24px;
+      text-align: center;
+    }
+    .bracket-card.compact .bracket-score { font-size: clamp(14px, 1.4vw, 18px); }
+    .bracket-card.final-card .bracket-score { font-size: clamp(22px, 2.6vw, 34px); }
+    .bracket-team.winner { border-color: rgba(251, 191, 36, 0.65); background: rgba(251, 191, 36, 0.12); }
+
+    .edit-banner {
+      background: rgba(245, 158, 11, 0.14);
+      border: 1px solid var(--warn);
+      color: #fde68a;
+      border-radius: 8px;
+      padding: 7px 10px;
+      font-size: 12px;
+      font-weight: 700;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 8px;
+    }
 
     .winner-card { background: linear-gradient(135deg, #1e1b4b, #312e81); border: 2px solid var(--gold); border-radius: 12px; padding: 16px; text-align: center; margin-bottom: 12px; }
     .winner-title { font-size: 20px; font-weight: 900; color: var(--gold); margin-bottom: 4px; text-transform: uppercase; }
@@ -169,6 +281,9 @@
 
     #confettiCanvas { position: fixed; top: 0; left: 0; width: 100vw; height: 100vh; pointer-events: none; z-index: 999; display: none; }
 
+    @media (max-width: 1080px) {
+      .bracket-stage, .bracket-stage.has-final { grid-template-columns: 1fr; }
+    }
     @media (max-width: 900px) {
       .slot-row { grid-template-columns: 1fr; }
       .main-grid { grid-template-columns: 1fr; }
@@ -194,6 +309,7 @@
         <option value="6">6º Ed. Primaria</option>
       </select>
       <span id="dataSourceBadge" class="badge badge-local">Cargando...</span>
+      <span id="unsavedBadge" style="display:none; font-size:11px; color:var(--warn);">● Cambios sin exportar</span>
     </div>
     <div style="display:flex; gap:8px; flex-wrap:wrap;">
       <button class="btn secondary" style="font-size:11px;" id="toggleSetupBtn" onclick="toggleSetupPanel()">⚙️ Configurar Clasificados</button>
@@ -206,7 +322,6 @@
   <div id="setupPanel" class="panel">
     <div class="section-title">Configuración de Clasificados (Carga Manual)</div>
 
-    <!-- Línea 1: Clase A -->
     <div class="slot-row">
       <div class="slot-badge">Clase A</div>
       <div>
@@ -215,9 +330,7 @@
       </div>
       <div>
         <label>Seleccionar clase en Liga A</label>
-        <select id="classSelectA">
-          <option value="">-- Carga primero la Liga A --</option>
-        </select>
+        <select id="classSelectA"><option value="">-- Carga primero la Liga A --</option></select>
       </div>
       <div>
         <label>Copa Six Seven JSON (Clase A) <span id="statusCupA" class="file-status">✓ Cargada</span></label>
@@ -225,7 +338,6 @@
       </div>
     </div>
 
-    <!-- Línea 2: Clase B -->
     <div class="slot-row">
       <div class="slot-badge">Clase B</div>
       <div>
@@ -234,9 +346,7 @@
       </div>
       <div>
         <label>Seleccionar clase en Liga B</label>
-        <select id="classSelectB">
-          <option value="">-- Carga primero la Liga B --</option>
-        </select>
+        <select id="classSelectB"><option value="">-- Carga primero la Liga B --</option></select>
       </div>
       <div>
         <label>Copa Six Seven JSON (Clase B) <span id="statusCupB" class="file-status">✓ Cargada</span></label>
@@ -263,26 +373,37 @@
   </div>
 
   <div class="main-grid">
-    <div class="panel">
-      <div class="section-title">Clasificación Fase de Liga</div>
-      <table>
-        <thead>
-          <tr>
-            <th>#</th>
-            <th style="text-align:left;">Alumno</th>
-            <th>PTS</th>
-            <th>V</th>
-            <th>E</th>
-            <th>D</th>
-            <th>GF</th>
-            <th>GC</th>
-          </tr>
-        </thead>
-        <tbody id="standingsBody"></tbody>
-      </table>
+    <!-- Columna Izquierda: Clasificación + Calendario mismo ancho -->
+    <div class="left-col">
+      <div class="panel">
+        <div class="section-title">Clasificación Fase de Liga</div>
+        <div class="standings-scroll">
+          <table>
+            <thead>
+              <tr>
+                <th>#</th>
+                <th style="text-align:left;">Alumno</th>
+                <th>PTS</th>
+                <th>V</th>
+                <th>E</th>
+                <th>D</th>
+                <th>GF</th>
+                <th>GC</th>
+              </tr>
+            </thead>
+            <tbody id="standingsBody"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <div class="panel">
+        <div class="section-title">Calendario Fase de Liga (toca un resultado para editar)</div>
+        <div id="matchesList" class="list"></div>
+      </div>
     </div>
 
-    <div style="display:flex; flex-direction:column; gap:14px;">
+    <!-- Columna Derecha: Cuadro Playoffs + Partido en Curso -->
+    <div class="right-col">
       <div class="panel">
         <div class="section-title">Cuadro de Fase Final (Playoffs)</div>
         <div id="playoffsBox" class="playoffs-bracket">
@@ -293,11 +414,6 @@
       <div class="panel">
         <div class="section-title">Partido en Curso</div>
         <div id="matchBox" class="muted-box">No hay partido activo.</div>
-      </div>
-
-      <div class="panel">
-        <div class="section-title">Calendario Fase de Liga</div>
-        <div id="matchesList" class="list"></div>
       </div>
     </div>
   </div>
@@ -318,6 +434,7 @@ let isUnsaved = false;
 let championsHistory = [];
 let currentGoalsA = 0;
 let currentGoalsB = 0;
+let showChampionCelebration = false;
 
 let championsData = {
   students: [],
@@ -340,11 +457,18 @@ function normName(s) {
 }
 
 window.addEventListener('beforeunload', (e) => {
-  if (isUnsaved) { e.preventDefault(); e.returnValue = ''; }
+  if (isUnsaved) {
+    e.preventDefault();
+    e.returnValue = 'Tienes cambios sin guardar en la Champions League.';
+  }
 });
 
-function markUnsaved() { isUnsaved = true; }
-function markSaved() { isUnsaved = false; }
+function updateUnsavedBadge() {
+  const el = document.getElementById('unsavedBadge');
+  if (el) el.style.display = isUnsaved ? 'inline' : 'none';
+}
+function markUnsaved() { isUnsaved = true; updateUnsavedBadge(); }
+function markSaved() { isUnsaved = false; updateUnsavedBadge(); }
 
 function checkUnsavedGuard() {
   if (isUnsaved) {
@@ -505,6 +629,7 @@ async function switchCourse(newCourse) {
     return;
   }
   currentCourse = newCourse;
+  showChampionCelebration = false;
   markSaved();
   await initApp();
 }
@@ -536,7 +661,7 @@ async function initApp() {
     }
   }
 
-  toggleSetupPanel(championsData.matches.length === 0);
+  toggleSetupPanel((championsData.matches || []).length === 0);
   renderAll();
 }
 
@@ -648,10 +773,8 @@ function recalcBoard(board) {
 function getShrekFionaBoard(ligaData, classId) {
   const classBoards = (ligaData?.boards || []).filter(b => b.classId === classId);
   if (!classBoards.length) return null;
-
   const byName = classBoards.find(b => normName(b.name || b.division || b.title || '').includes('shrek'));
   if (byName) return byName;
-
   return classBoards.find(b => b.level === 0) || classBoards[0];
 }
 
@@ -661,62 +784,39 @@ function extractMatchOutcome(m) {
   const p2 = m.p2 ?? m.b ?? m.player2 ?? m.away;
   if (!p1 || !p2) return null;
 
-  let winner = null;
-  let loser = null;
-
-  if (m.w === 'p1' || m.winner === p1) {
-    winner = p1; loser = p2;
-  } else if (m.w === 'p2' || m.winner === p2) {
-    winner = p2; loser = p1;
-  } else if (typeof m.w === 'string' && normName(m.w) === normName(p1)) {
-    winner = p1; loser = p2;
-  } else if (typeof m.w === 'string' && normName(m.w) === normName(p2)) {
-    winner = p2; loser = p1;
-  } else if (typeof m.result === 'string' && m.result.includes('-')) {
+  let winner = null, loser = null;
+  if (m.w === 'p1' || m.winner === p1) { winner = p1; loser = p2; }
+  else if (m.w === 'p2' || m.winner === p2) { winner = p2; loser = p1; }
+  else if (typeof m.w === 'string' && normName(m.w) === normName(p1)) { winner = p1; loser = p2; }
+  else if (typeof m.w === 'string' && normName(m.w) === normName(p2)) { winner = p2; loser = p1; }
+  else if (typeof m.result === 'string' && m.result.includes('-')) {
     const [g1, g2] = m.result.split('-').map(n => parseInt(n, 10));
     if (!isNaN(g1) && !isNaN(g2) && g1 !== g2) {
       winner = g1 > g2 ? p1 : p2;
       loser = g1 > g2 ? p2 : p1;
     }
   }
-
-  if (!winner || !loser) return null;
-  return { p1, p2, winner, loser };
+  return (winner && loser) ? { p1, p2, winner, loser } : null;
 }
 
 function resolveCupQualification(cupData, top3Liga) {
-  if (!cupData) {
-    return { direct: null, prelimPair: null, note: 'Sin archivo de copa cargado.' };
-  }
-  if (!cupData.slots || typeof cupData.slots !== 'object') {
-    return { direct: null, prelimPair: null, note: 'El archivo cargado no tiene estructura de Copa (falta "slots").' };
-  }
+  if (!cupData) return { direct: null, prelimPair: null, note: 'Sin archivo de copa cargado.' };
+  if (!cupData.slots || typeof cupData.slots !== 'object') return { direct: null, prelimPair: null, note: 'El archivo cargado no tiene estructura de Copa (falta "slots").' };
 
   const top3Set = new Set(top3Liga.map(normName));
   const isInTop3 = (name) => !name || name === 'BYE' || normName(name) === 'bye' || top3Set.has(normName(name));
 
-  // Busca la ronda final: prioriza "3" si existe, si no la clave numérica más alta
   const slotKeys = Object.keys(cupData.slots);
-  const finalKey = cupData.slots['3']
-    ? '3'
-    : slotKeys.sort((a, b) => Number(b) - Number(a))[0];
-
+  const finalKey = cupData.slots['3'] ? '3' : slotKeys.sort((a, b) => Number(b) - Number(a))[0];
   const finalRound = finalKey ? (cupData.slots[finalKey] || []) : [];
-  if (!finalRound.length) {
-    return { direct: null, prelimPair: null, note: 'El cuadro de copa no tiene partidos en la ronda final.' };
-  }
+  if (!finalRound.length) return { direct: null, prelimPair: null, note: 'El cuadro de copa no tiene partidos en la ronda final.' };
 
   const finalOutcome = extractMatchOutcome(finalRound[finalRound.length - 1]);
   if (finalOutcome) {
-    if (!isInTop3(finalOutcome.winner)) {
-      return { direct: finalOutcome.winner, prelimPair: null, note: 'Clasificado/a como campeón/a de copa.' };
-    }
-    if (!isInTop3(finalOutcome.loser)) {
-      return { direct: finalOutcome.loser, prelimPair: null, note: 'Campeón/a ya en Top 3 de liga. Pasa el/la subcampeón/a.' };
-    }
+    if (!isInTop3(finalOutcome.winner)) return { direct: finalOutcome.winner, prelimPair: null, note: 'Clasificado/a como campeón/a de copa.' };
+    if (!isInTop3(finalOutcome.loser)) return { direct: finalOutcome.loser, prelimPair: null, note: 'Campeón/a ya en Top 3 de liga. Pasa el/la subcampeón/a.' };
   }
 
-  // Semifinales: partidos previos a la final en esa ronda, o la ronda inmediatamente anterior si finalRound solo tiene 1 partido
   let semiMatches = finalRound.slice(0, -1);
   if (semiMatches.length === 0) {
     const prevKey = String(Number(finalKey) - 1);
@@ -732,29 +832,10 @@ function resolveCupQualification(cupData, top3Liga) {
     }
   }
 
-  if (eligibleSemis.length === 1) {
-    return {
-      direct: eligibleSemis[0],
-      prelimPair: null,
-      note: 'Finalistas y el otro semifinalista ya están en Top 3 de liga. Pasa directamente.'
-    };
-  }
+  if (eligibleSemis.length === 1) return { direct: eligibleSemis[0], prelimPair: null, note: 'Finalistas y el otro semifinalista ya están en Top 3 de liga. Pasa directamente.' };
+  if (eligibleSemis.length >= 2) return { direct: null, prelimPair: [eligibleSemis[0], eligibleSemis[1]], note: 'Finalistas en Top 3 y ninguno de los semifinalistas está clasificado. Requiere preliminar.' };
 
-  if (eligibleSemis.length >= 2) {
-    return {
-      direct: null,
-      prelimPair: [eligibleSemis[0], eligibleSemis[1]],
-      note: 'Finalistas en Top 3 y ninguno de los semifinalistas está clasificado. Requiere preliminar.'
-    };
-  }
-
-  return {
-    direct: null,
-    prelimPair: null,
-    note: finalOutcome
-      ? 'No hay semifinalistas libres fuera del Top 3 en esta copa.'
-      : 'La final de copa no tiene ganador/resultado registrado.'
-  };
+  return { direct: null, prelimPair: null, note: finalOutcome ? 'No hay semifinalistas libres fuera del Top 3 en esta copa.' : 'La final de copa no tiene ganador/resultado registrado.' };
 }
 
 function buildQualifiedTextarea() {
@@ -795,11 +876,8 @@ function renderReviewPanel() {
       <li><span>${i + 1}º ${name}</span><span class="tag tag-liga">Liga</span></li>
     `).join('');
 
-    if (slot.cupDirect) {
-      itemsHtml += `<li><span>${slot.cupDirect}</span><span class="tag tag-copa">Copa</span></li>`;
-    } else if (slot.prelimPair && slot.prelimWinner) {
-      itemsHtml += `<li><span>${slot.prelimWinner}</span><span class="tag tag-prelim">Preliminar ✓</span></li>`;
-    }
+    if (slot.cupDirect) itemsHtml += `<li><span>${slot.cupDirect}</span><span class="tag tag-copa">Copa</span></li>`;
+    else if (slot.prelimPair && slot.prelimWinner) itemsHtml += `<li><span>${slot.prelimWinner}</span><span class="tag tag-prelim">Preliminar ✓</span></li>`;
 
     let prelimHtml = '';
     if (slot.prelimPair) {
@@ -881,6 +959,7 @@ document.getElementById('btnAcceptTournament').onclick = () => {
     championsData.matches = generateRoundRobin(list);
     championsData.currentMatchId = championsData.matches[0]?.id || null;
     championsData.playoffsGenerated = false;
+    showChampionCelebration = false;
     markUnsaved();
     saveChampions();
 
@@ -918,49 +997,77 @@ function generateRoundRobin(names) {
   return finalMatches;
 }
 
+function getWinnerOfMatch(m) {
+  if (!m || !m.result) return null;
+  const [gA, gB] = m.result.split('-').map(n => parseInt(n, 10));
+  if (isNaN(gA) || isNaN(gB) || gA === gB) return null;
+  return gA > gB ? m.a : m.b;
+}
+
+function syncPlayoffsBracket() {
+  const leagueMatches = championsData.matches.filter(m => m.type === 'league');
+  const leagueFinished = leagueMatches.length > 0 && leagueMatches.every(m => m.result !== null);
+  const ranked = recalcChampions();
+
+  let semi1 = championsData.matches.find(m => m.id === 'semi1' || m.name === 'Semifinal 1 (1º vs 4º)');
+  let semi2 = championsData.matches.find(m => m.id === 'semi2' || m.name === 'Semifinal 2 (2º vs 3º)');
+
+  if (leagueFinished && ranked.length >= 4) {
+    if (!semi1) {
+      semi1 = { id: 'semi1', round: 'SEMIS', type: 'playoff', name: 'Semifinal 1 (1º vs 4º)', a: ranked[0].name, b: ranked[3].name, result: null };
+      championsData.matches.push(semi1);
+    } else {
+      semi1.a = ranked[0].name;
+      semi1.b = ranked[3].name;
+      if (semi1.result && getWinnerOfMatch(semi1) === null) semi1.result = null;
+    }
+
+    if (!semi2) {
+      semi2 = { id: 'semi2', round: 'SEMIS', type: 'playoff', name: 'Semifinal 2 (2º vs 3º)', a: ranked[1].name, b: ranked[2].name, result: null };
+      championsData.matches.push(semi2);
+    } else {
+      semi2.a = ranked[1].name;
+      semi2.b = ranked[2].name;
+      if (semi2.result && getWinnerOfMatch(semi2) === null) semi2.result = null;
+    }
+    championsData.playoffsGenerated = true;
+  }
+
+  const finalMatch = championsData.matches.find(m => m.round === 'FINAL');
+  const w1 = getWinnerOfMatch(semi1);
+  const w2 = getWinnerOfMatch(semi2);
+
+  if (w1 && w2) {
+    if (!finalMatch) {
+      championsData.matches.push({
+        id: 'final_match',
+        round: 'FINAL',
+        type: 'playoff',
+        name: '🏆 GRAN FINAL',
+        a: w1,
+        b: w2,
+        result: null
+      });
+    } else {
+      if (finalMatch.a !== w1 || finalMatch.b !== w2) {
+        finalMatch.a = w1;
+        finalMatch.b = w2;
+        finalMatch.result = null;
+        showChampionCelebration = false;
+      }
+    }
+  } else if (finalMatch && !finalMatch.result) {
+    championsData.matches = championsData.matches.filter(m => m.round !== 'FINAL');
+  }
+}
+
 function renderAll() {
-  checkAndGeneratePlayoffs();
+  syncPlayoffsBracket();
+  saveChampions();
   renderStandings();
   renderPendingMatches();
   renderPlayoffsBracket();
   renderCurrentMatch();
-}
-
-function checkAndGeneratePlayoffs() {
-  const leagueMatches = championsData.matches.filter(m => m.type === 'league');
-  const leagueFinished = leagueMatches.length > 0 && leagueMatches.every(m => m.result !== null);
-
-  if (leagueFinished && !championsData.playoffsGenerated) {
-    const ranked = recalcChampions();
-    if (ranked.length >= 4) {
-      const semi1 = { id: uid(), round: 'SEMIS', type: 'playoff', name: 'Semifinal 1 (1º vs 4º)', a: ranked[0].name, b: ranked[3].name, result: null };
-      const semi2 = { id: uid(), round: 'SEMIS', type: 'playoff', name: 'Semifinal 2 (2º vs 3º)', a: ranked[1].name, b: ranked[2].name, result: null };
-      championsData.matches.push(semi1, semi2);
-      championsData.playoffsGenerated = true;
-      saveChampions();
-    }
-  }
-
-  const semiMatches = championsData.matches.filter(m => m.round === 'SEMIS');
-  const semisFinished = semiMatches.length === 2 && semiMatches.every(m => m.result !== null);
-  const finalExists = championsData.matches.some(m => m.round === 'FINAL');
-
-  if (semisFinished && !finalExists) {
-    const getWinner = (m) => {
-      const p = m.result.split('-');
-      return parseInt(p[0], 10) > parseInt(p[1], 10) ? m.a : m.b;
-    };
-    championsData.matches.push({
-      id: uid(),
-      round: 'FINAL',
-      type: 'playoff',
-      name: '🏆 GRAN FINAL',
-      a: getWinner(semiMatches[0]),
-      b: getWinner(semiMatches[1]),
-      result: null
-    });
-    saveChampions();
-  }
 }
 
 function recalcChampions() {
@@ -994,7 +1101,7 @@ function renderStandings() {
 
   ranked.forEach((r, i) => {
     const tr = document.createElement('tr');
-    if (i < 4) tr.style.background = 'rgba(59, 130, 246, 0.1)';
+    if (i < 4) tr.style.background = 'rgba(59, 130, 246, 0.12)';
     if (i === 0) tr.style.color = 'var(--gold)';
     tr.innerHTML = `
       <td style="font-weight:bold;">${i + 1}</td>
@@ -1008,6 +1115,22 @@ function renderStandings() {
     `;
     tbody.appendChild(tr);
   });
+}
+
+function openMatchForEditing(match) {
+  showChampionCelebration = false;
+  championsData.currentMatchId = match.id;
+  if (match.result && match.result.includes('-')) {
+    const [gA, gB] = match.result.split('-').map(n => parseInt(n, 10));
+    currentGoalsA = isNaN(gA) ? 0 : gA;
+    currentGoalsB = isNaN(gB) ? 0 : gB;
+  } else {
+    currentGoalsA = 0;
+    currentGoalsB = 0;
+  }
+  saveChampions();
+  renderAll();
+  document.getElementById('matchBox').scrollIntoView({ behavior: 'smooth', block: 'nearest' });
 }
 
 function renderPendingMatches() {
@@ -1031,64 +1154,81 @@ function renderPendingMatches() {
       box.appendChild(title);
     }
 
+    const isActive = championsData.currentMatchId === m.id && !showChampionCelebration;
     const div = document.createElement('div');
-    div.className = 'item';
-    if (m.result) div.style.opacity = '0.5';
+    div.className = `item ${isActive ? 'active' : ''}`;
+    if (m.result && !isActive) div.style.opacity = '0.82';
 
     div.innerHTML = `
       <div><strong>${m.a} vs ${m.b}</strong></div>
-      <div>${m.result ? `<span style="color:var(--ok); font-weight:bold;">${m.result}</span>` : `<span class="pill">Jugar</span>`}</div>
+      <div>${m.result
+        ? `<span style="color:var(--ok); font-weight:800; margin-right:6px;">${m.result}</span><span class="pill-edit">Editar</span>`
+        : `<span class="pill">Jugar</span>`}</div>
     `;
 
-    if (!m.result) {
-      div.onclick = () => {
-        championsData.currentMatchId = m.id;
-        currentGoalsA = 0; currentGoalsB = 0;
-        saveChampions();
-        renderAll();
-      };
-    }
+    div.onclick = () => openMatchForEditing(m);
     box.appendChild(div);
   });
 }
 
+function renderBracketCard(m, extraClass = '') {
+  const isActive = championsData.currentMatchId === m.id && !showChampionCelebration;
+  const [gA, gB] = m.result ? m.result.split('-').map(n => parseInt(n, 10)) : [null, null];
+  const aWins = gA !== null && gB !== null && gA > gB;
+  const bWins = gA !== null && gB !== null && gB > gA;
+
+  return `
+    <div class="bracket-card ${extraClass} ${isActive ? 'active' : ''}" onclick="openMatchForEditingById('${m.id}')">
+      <div class="bracket-label">
+        <span>${m.name}</span>
+        <span>${m.result ? '<span class="pill-edit">Editar</span>' : '<span class="pill">Jugar</span>'}</span>
+      </div>
+      <div class="bracket-team ${aWins ? 'winner' : ''}">
+        <span class="bracket-team-name">${m.a}</span>
+        <span class="bracket-score">${gA !== null ? gA : '-'}</span>
+      </div>
+      <div class="bracket-team ${bWins ? 'winner' : ''}">
+        <span class="bracket-team-name">${m.b}</span>
+        <span class="bracket-score">${gB !== null ? gB : '-'}</span>
+      </div>
+    </div>
+  `;
+}
+
+function openMatchForEditingById(id) {
+  const match = championsData.matches.find(m => m.id === id);
+  if (match) openMatchForEditing(match);
+}
+
 function renderPlayoffsBracket() {
   const container = document.getElementById('playoffsBox');
-  const playoffMatches = championsData.matches.filter(m => m.type === 'playoff');
+  const semi1 = championsData.matches.find(m => m.id === 'semi1' || m.name === 'Semifinal 1 (1º vs 4º)');
+  const semi2 = championsData.matches.find(m => m.id === 'semi2' || m.name === 'Semifinal 2 (2º vs 3º)');
+  const finalMatch = championsData.matches.find(m => m.round === 'FINAL');
 
-  if (!playoffMatches.length) {
+  if (!semi1 || !semi2) {
     container.innerHTML = '<div class="muted-box">Completa la Fase de Liga para activar los Playoffs.</div>';
     return;
   }
 
-  container.innerHTML = '';
+  const bothSemisPlayed = Boolean(semi1.result && semi2.result);
 
-  playoffMatches.forEach(m => {
-    const isActive = championsData.currentMatchId === m.id;
-    const div = document.createElement('div');
-    div.className = `bracket-match ${isActive ? 'active' : ''}`;
-
-    div.innerHTML = `
-      <div>
-        <div class="bracket-title">${m.name}</div>
-        <div style="font-size:13px; font-weight:bold; color:#fff;">${m.a} vs ${m.b}</div>
-      </div>
-      <div>
-        ${m.result ? `<span style="font-size:14px; font-weight:800; color:var(--gold);">${m.result}</span>` : `<span class="pill">Jugar</span>`}
+  if (bothSemisPlayed && finalMatch) {
+    container.innerHTML = `
+      <div class="bracket-stage has-final">
+        ${renderBracketCard(semi1, 'compact')}
+        ${renderBracketCard(finalMatch, 'final-card')}
+        ${renderBracketCard(semi2, 'compact')}
       </div>
     `;
-
-    if (!m.result) {
-      div.onclick = () => {
-        championsData.currentMatchId = m.id;
-        currentGoalsA = 0; currentGoalsB = 0;
-        saveChampions();
-        renderAll();
-      };
-    }
-
-    container.appendChild(div);
-  });
+  } else {
+    container.innerHTML = `
+      <div class="bracket-stage">
+        ${renderBracketCard(semi1, '')}
+        ${renderBracketCard(semi2, '')}
+      </div>
+    `;
+  }
 }
 
 function updateGoalUI() {
@@ -1108,7 +1248,7 @@ function renderCurrentMatch() {
   const box = document.getElementById('matchBox');
   const finalMatch = championsData.matches.find(m => m.round === 'FINAL');
 
-  if (finalMatch && finalMatch.result) {
+  if (showChampionCelebration && finalMatch && finalMatch.result) {
     const parts = finalMatch.result.split('-');
     const gA = parseInt(parts[0], 10);
     const gB = parseInt(parts[1], 10);
@@ -1132,12 +1272,16 @@ function renderCurrentMatch() {
           </iframe>
         </div>
       </div>
+      <div style="display:flex; gap:8px; flex-wrap:wrap;">
+        <button class="btn secondary" style="flex:1;" onclick="openMatchForEditingById('${finalMatch.id}')">✏️ Editar Final</button>
+      </div>
       <button id="btnUndoAction" class="btn undo" disabled>↩️ Deshacer Último Resultado</button>
     `;
 
     document.getElementById('btnUndoAction').onclick = () => {
       if (championsHistory.length === 0) return;
       championsData = JSON.parse(championsHistory.pop());
+      showChampionCelebration = false;
       markUnsaved(); saveChampions(); renderAll();
     };
 
@@ -1145,7 +1289,9 @@ function renderCurrentMatch() {
     return;
   }
 
-  let match = championsData.matches.find(m => m.id === championsData.currentMatchId && !m.result) || championsData.matches.find(m => !m.result);
+  let match = championsData.matches.find(m => m.id === championsData.currentMatchId)
+    || championsData.matches.find(m => !m.result)
+    || finalMatch;
 
   if (!match) {
     box.innerHTML = `<div class="muted-box">No hay partido activo. Configura la competición o carga un JSON.</div>`;
@@ -1154,8 +1300,15 @@ function renderCurrentMatch() {
 
   championsData.currentMatchId = match.id;
   const isPlayoff = match.type === 'playoff';
+  const isEditing = Boolean(match.result);
 
   box.innerHTML = `
+    ${isEditing ? `
+      <div class="edit-banner">
+        <span>✏️ Editando resultado guardado (${match.result})</span>
+        <button type="button" class="btn secondary" style="padding:3px 8px; font-size:11px;" id="btnClearResult">Borrar resultado</button>
+      </div>
+    ` : ''}
     <div style="font-size:12px; font-weight:bold; color:var(--gold); margin-bottom:6px; text-align:center;">
       ${isPlayoff ? match.name : `JORNADA ${match.round}`}
     </div>
@@ -1176,10 +1329,23 @@ function renderCurrentMatch() {
           <button class="btn-counter" onclick="changeGoal('B', 1)">+</button>
         </div>
       </div>
-      <button class="btn ok" id="btnSaveGoals" style="width:100%; margin-top:4px;">⚽ Registrar Marcador</button>
+      <button class="btn ok" id="btnSaveGoals" style="width:100%; margin-top:4px;">
+        ${isEditing ? '💾 Actualizar Marcador' : '⚽ Registrar Marcador'}
+      </button>
     </div>
     <button id="btnUndoAction" class="btn undo" disabled>↩️ Deshacer Último Resultado</button>
   `;
+
+  if (isEditing) {
+    document.getElementById('btnClearResult').onclick = () => {
+      pushToHistory();
+      match.result = null;
+      currentGoalsA = 0; currentGoalsB = 0;
+      showChampionCelebration = false;
+      markUnsaved();
+      renderAll();
+    };
+  }
 
   document.getElementById('btnSaveGoals').onclick = () => {
     if (isPlayoff && currentGoalsA === currentGoalsB) {
@@ -1189,19 +1355,24 @@ function renderCurrentMatch() {
 
     pushToHistory();
     match.result = `${currentGoalsA}-${currentGoalsB}`;
-    championsData.currentMatchId = null;
-
     playMatchSound(currentGoalsA !== currentGoalsB);
 
-    currentGoalsA = 0; currentGoalsB = 0;
+    if (match.round === 'FINAL') {
+      showChampionCelebration = true;
+    } else {
+      const nextPending = championsData.matches.find(m => !m.result);
+      championsData.currentMatchId = nextPending ? nextPending.id : match.id;
+      currentGoalsA = 0; currentGoalsB = 0;
+    }
+
     markUnsaved();
-    saveChampions();
     renderAll();
   };
 
   document.getElementById('btnUndoAction').onclick = () => {
     if (championsHistory.length === 0) return;
     championsData = JSON.parse(championsHistory.pop());
+    showChampionCelebration = false;
     markUnsaved(); saveChampions(); renderAll();
   };
 
@@ -1227,8 +1398,10 @@ document.getElementById('importChampionsFile').addEventListener('change', async 
   const file = e.target.files[0]; if (!file) return;
   try {
     championsData = JSON.parse(await file.text());
+    showChampionCelebration = false;
+    currentGoalsA = 0; currentGoalsB = 0;
     markSaved(); saveChampions();
-    toggleSetupPanel(championsData.matches.length === 0);
+    toggleSetupPanel((championsData.matches || []).length === 0);
     renderAll();
     alert('Champions cargada con éxito.');
   } catch (err) {
