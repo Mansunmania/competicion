@@ -396,7 +396,7 @@ function updateGroupSelector() {
   });
 }
 
-// GENERADOR DE SORTEO ALEATORIO SUIZO
+// GENERADOR DE SORTEO ALEATORIO EQUILIBRADO POR OLEADAS
 function generateSchedule(students, maxMatches) {
   if (students.length < 2) return [];
 
@@ -455,7 +455,15 @@ function generateSchedule(students, maxMatches) {
     }
   }
 
-  return shuffleArray(bestMatches);
+  // --- NUEVO: Agrupar en oleadas equilibradas y barajar solo dentro de cada oleada ---
+  const waveSize = Math.floor(students.length / 2);
+  let orderedMatches = [];
+  for (let i = 0; i < bestMatches.length; i += waveSize) {
+    let wave = bestMatches.slice(i, i + waveSize);
+    orderedMatches.push(...shuffleArray(wave));
+  }
+
+  return orderedMatches;
 }
 
 function recalc() {
