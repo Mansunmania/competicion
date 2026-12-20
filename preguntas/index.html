@@ -459,10 +459,15 @@
   </div>
 
   <div class="edit-zone" id="editZoneContainer">
-    <div style="font-weight: 800; font-size: 12px; text-transform: uppercase; color: var(--warn); margin-bottom: 8px; display: flex; justify-content: space-between;">
-      <span>✏️ Modificar esta tarjeta en tiempo real</span>
-      <span style="color:var(--muted)" id="editTargetIndex">ID: -</span>
-    </div>
+    <div style="font-weight: 800; font-size: 12px; text-transform: uppercase; color: var(--warn); margin-bottom: 8px; display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap;">
+  <span>✏️ Modificar esta tarjeta en tiempo real</span>
+  <div style="display: flex; align-items: center; gap: 8px;">
+    <button type="button" class="btn-flat" id="cloneToAddBtn" style="padding: 4px 10px; font-size: 11px; text-transform: none;">
+      📋 Copiar a "Añadir nueva"
+    </button>
+    <span style="color:var(--muted)" id="editTargetIndex">ID: -</span>
+  </div>
+</div>
     <div class="row">
       <div>
         <label>Instrucción / Contexto</label>
@@ -1744,6 +1749,51 @@ document.getElementById('delBtn').onclick = () => {
     applyFilters(); 
   }
 };
+
+function cloneCurrentCardToAddForm() {
+  if (!filtered.length) return;
+
+  const currentCard = filtered[index];
+
+  document.getElementById('addQContext').value =
+    document.getElementById('editQContext')?.value ?? (currentCard.qContext || '');
+  document.getElementById('addQ').value =
+    document.getElementById('editQ')?.value ?? (currentCard.q || '');
+  document.getElementById('addA').value =
+    document.getElementById('editA')?.value ?? (currentCard.a || '');
+  document.getElementById('addSubj').value =
+    document.getElementById('editSubj')?.value || currentCard.subj || 'Lengua';
+  document.getElementById('addLvl').value =
+    document.getElementById('editLvl')?.value || currentCard.lvl || 'Fácil';
+
+  const editCourseVal = (document.getElementById('editCourse')?.value ?? getCardCourses(currentCard).join(', ')).trim();
+  const editTopicVal  = (document.getElementById('editTopic')?.value  ?? getCardTopics(currentCard).join(', ')).trim();
+
+  document.getElementById('addCourse').value = editCourseVal;
+  document.getElementById('addTopic').value  = editTopicVal;
+  document.getElementById('addMedia').value  =
+    document.getElementById('editMedia')?.value ?? (currentCard.media || '');
+
+  const addImgFile = document.getElementById('addImgFile');
+  if (addImgFile) addImgFile.value = '';
+
+  const editorBox = document.getElementById('addLvl')?.closest('.editor-box');
+  if (editorBox) {
+    editorBox.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+  }
+
+  const lvlSelect = document.getElementById('addLvl');
+  if (lvlSelect) {
+    lvlSelect.focus();
+    lvlSelect.style.outline = '2px solid var(--pri)';
+    setTimeout(() => { lvlSelect.style.outline = ''; }, 1200);
+  }
+}
+
+document.getElementById('cloneToAddBtn')?.addEventListener('click', (e) => {
+  e.preventDefault();
+  cloneCurrentCardToAddForm();
+});
 
 document.getElementById('addBtn').onclick = () => {
   const q = document.getElementById('addQ').value.trim();
